@@ -9,10 +9,12 @@ mod mark;
 mod native;
 pub mod raster;
 mod ports_view;
+mod process_control;
 mod settings_view;
 mod shell;
 mod store;
 pub mod theme;
+mod task_dialog;
 mod tray;
 mod widgets;
 

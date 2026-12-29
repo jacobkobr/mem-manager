@@ -52,6 +52,7 @@ impl From<accesskit_winit::Event> for Message {
 
 /// What the reading thread should do from now on.
 enum Ask {
+    Refresh,
     Ports(bool),
     Every(Duration),
     /// Width of icons in pixels. Sends all of them again.
@@ -311,6 +312,7 @@ impl Live {
     }
 
     fn hide(&mut self) {
+        self.app.task = None;
         self.save();
         self.set_visible(false);
         self.hidden = true;
@@ -383,6 +385,15 @@ impl Live {
 
     fn act(&mut self, action: Action) {
         match action {
+            Action::EndTask { key, force } => {
+                let result = self.app.data.as_ref()
+                    .filter(|_| self.app.failure.is_none())
+                    .ok_or(super::process_control::GONE)
+                    .and_then(|d| super::process_control::end(&d.apps, key, force));
+                self.app.task = super::task_dialog::TaskDialog::result(key, result);
+                let _ = self.ask.send(Ask::Refresh);
+                self.paint_soon(Duration::ZERO);
+            }
             Action::ShowFile(path) => {
                 // Explorer reads its own command line and needs the quotes placed so.
                 let _ = std::process::Command::new("explorer.exe").raw_arg(format!("/select,\"{path}\"")).spawn();
@@ -476,6 +487,10 @@ fn read(asked: &Receiver<Ask>, window: &EventLoopProxy<Message>) {
     let mut due = Instant::now();
     loop {
         match asked.recv_timeout(due.saturating_duration_since(Instant::now())) {
+            Ok(Ask::Refresh) => {
+                due = Instant::now();
+                continue;
+            }
             Ok(Ask::Ports(enabled)) => {
                 ports = enabled;
                 if enabled {

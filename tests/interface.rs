@@ -308,6 +308,7 @@ fn ports_filter_and_expand_the_listening_process() {
     assert!(t.find("Port 80").is_none());
     t.click("Port 8000");
     assert!(t.find("Copy PID").is_some());
+    assert!(t.find("End task…").is_none());
     t.click("All TCP");
     assert!(t.find("Port 80").is_some());
     t.key(Key::F, Modifiers::CTRL);
@@ -326,4 +327,68 @@ fn choosing_a_tray_metric_saves_it() {
     t.click("VRAM %");
     assert_eq!(t.app.settings.tray, TrayMode::Gpu);
     assert_eq!(t.app.actions, [Action::SaveSettings]);
+}
+
+#[test]
+fn end_task_requires_confirmation_and_tracks_the_original_process() {
+    let mut t = Test::new();
+    let mut snap = desktop();
+    snap.processes.retain(|p| p.name == "Discord.exe");
+    snap.processes.truncate(1);
+    let key = snap.processes[0].key;
+    t.receive(&snap, 100);
+    t.click("Discord");
+    t.click("End task…");
+    t.click("Cancel");
+    assert!(t.app.actions.is_empty());
+    t.click("End task…");
+    snap.processes[0].key.started += 1;
+    t.receive(&snap, 101);
+    t.click("Dismiss");
+    assert!(t.app.actions.is_empty());
+    snap.processes[0].key = key;
+    t.receive(&snap, 102);
+    t.click("End task…");
+    t.click("Close normally");
+    assert_eq!(t.app.actions, [Action::EndTask { key, force: false }]);
+}
+
+#[test]
+fn a_port_targets_only_its_verified_owner_after_a_force_warning() {
+    use mem_manager::model::ports::{Listener, Owner, Ports};
+    let mut t = Test::new();
+    let snap = desktop();
+    let key = snap.processes.iter().find(|p| p.name == "Discord.exe").unwrap().key;
+    t.receive(&snap, 100);
+    let mut data = (**t.app.data.as_ref().unwrap()).clone();
+    data.apps.windows = Some(Default::default());
+    let owner = Owner {
+        key, name: "Discord.exe".into(), ram: Default::default(), development: true, folder: None,
+    };
+    data.apps.ports = Some(Ports {
+        listeners: vec![Listener { port: 3000, pid: key.pid, owner: Some(owner) }],
+        incomplete: false,
+    });
+    t.app.receive(data);
+    t.key(Key::Num3, Modifiers::CTRL);
+    t.click("Port 3000");
+    t.click("End task…");
+    assert!(t.find("Force end task?").is_some());
+    assert!(t.app.actions.is_empty());
+    t.click("Force end task");
+    assert_eq!(t.app.actions, [Action::EndTask { key, force: true }]);
+}
+
+#[test]
+fn grouped_apps_require_a_process_selection() {
+    let mut t = Test::new();
+    t.receive(&desktop(), 100);
+    t.click("Discord");
+    t.click("End task…");
+    assert!(t.find("Select a process").is_some());
+    let label = t.texts.iter().find(|(s,_)| s.contains("PID ")).unwrap().0.clone();
+    t.click(&label);
+    assert!(t.find("End task?").is_some());
+    t.click("Cancel");
+    assert!(t.app.actions.is_empty());
 }
