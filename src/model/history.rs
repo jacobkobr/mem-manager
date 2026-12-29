@@ -13,6 +13,7 @@ const POINTS: usize = 121;
 pub struct Point {
     pub at: u64,
     pub ram: u64,
+    pub ram_complete: bool,
     pub gpu: u64,
 }
 
@@ -31,7 +32,7 @@ impl History {
         for app in &apps.apps {
             let gpu = gpu.and_then(|g| app.gpu.get(&g)).map_or(0, |s| s.bytes);
             let points = self.apps.entry(app.id.clone()).or_default();
-            points.push_back(Point { at: now, ram: app.ram.bytes, gpu });
+            points.push_back(Point { at: now, ram: app.ram.bytes, ram_complete: app.ram.unknown == 0, gpu });
         }
         let oldest = now.saturating_sub(STEP * (POINTS as u64 - 1));
         self.apps.retain(|_, points| {
