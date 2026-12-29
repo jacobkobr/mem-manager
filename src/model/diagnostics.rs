@@ -145,7 +145,7 @@ impl Track {
         windows: &HashSet<u32>,
         paths: &HashSet<String>,
     ) -> Option<Vec<String>> {
-        if self.expected || !worker(m) {
+        if !worker(m) && !super::ports::runtime(&m.name) {
             return None;
         }
         if windows.contains(&m.key.pid) {
@@ -183,6 +183,9 @@ impl Track {
             return None;
         }
         let gone = *o.gone.get_or_insert(now);
+        if self.expected || !worker(m) {
+            return None;
+        }
         // A busy server may keep very little in RAM. Require at least a quarter
         // of one logical CPU each interval, or substantial resident memory.
         if now == gone {
@@ -464,6 +467,22 @@ impl Diagnostics {
                 self.reports.insert(app.id.clone(), report);
             }
         }
+    }
+
+    /// A visible ancestor is evidence about a launcher, not proof that a
+    /// workspace is still open. A restarted process cannot inherit this link.
+    pub fn launcher(&self, key: ProcessKey, apps: &Apps, now: u64) -> Option<String> {
+        let o = self.processes.get(&key)?.origin.as_ref()?;
+        if let Some(gone) = o.gone {
+            let age = super::format::duration(now.checked_sub(gone)?);
+            return Some(format!("{} exited {age} ago", o.name));
+        }
+        let live = apps.apps.iter().any(|app| members(app).any(|m| m.key == o.key));
+        if !live {
+            return None;
+        }
+        let state = if apps.windows.as_ref()?.contains(&o.key.pid) { "open" } else { "running" };
+        Some(format!("{} {state}", o.name))
     }
 
     pub fn acknowledge(&mut self, id: &str) {

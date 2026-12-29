@@ -190,6 +190,44 @@ mod tests {
     }
 
     #[test]
+    fn checks_start_time_and_merges_dual_stack_listeners() {
+        let socket = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = socket.local_addr().unwrap().port();
+        let ipv6 = TcpListener::bind(("::1", port)).ok();
+        let pid = std::process::id();
+        if ipv6.is_some() {
+            let mut rows = Bindings::new();
+            table(true, &mut rows).unwrap();
+            assert!(rows.contains(&(port, pid)));
+        }
+        let raw = super::super::processes::read(&mut vec![])
+            .unwrap()
+            .into_iter()
+            .find(|p| p.key.pid == pid)
+            .unwrap();
+        let mut p = Process {
+            key: raw.key,
+            cpu_ticks: raw.cpu_ticks,
+            parent_pid: raw.parent_pid,
+            name: raw.name,
+            id: Default::default(),
+            commit: raw.commit,
+            private_ws: raw.private_ws,
+            working_set: raw.working_set,
+        };
+        let result = read(std::slice::from_ref(&p));
+        let ours: Vec<_> = result
+            .listeners
+            .iter()
+            .filter(|l| l.port == port && l.pid == pid)
+            .collect();
+        assert_eq!(ours.len(), 1);
+        assert_eq!(ours[0].owner.as_ref().unwrap().key, p.key);
+        p.key.started += 1;
+        assert!(verify(&p).is_none());
+    }
+
+    #[test]
     fn project_hints_require_evidence() {
         assert_eq!(
             script_folder(r#"node.exe "D:\My Work\portfolio\node_modules\vite\bin\vite.js""#).as_deref(),

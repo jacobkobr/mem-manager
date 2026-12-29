@@ -209,7 +209,7 @@ fn a_still_window_does_not_keep_drawing() {
     t.receive(&desktop(), 1000);
     t.app.env.motion = true;
     let mut busy = Vec::new();
-    for view in [View::Now, View::Activity, View::Settings] {
+    for view in [View::Now, View::Activity, View::Ports, View::Settings] {
         t.app.view = view;
         for y in (5..900).step_by(19) {
             for x in [12.0, 60.0, 130.0, 230.0, 330.0, 400.0, 448.0] {
@@ -274,4 +274,44 @@ fn a_new_shortcut_is_recorded_from_the_keyboard() {
     t.key(Key::Backspace, Modifiers::NONE);
     assert_eq!(t.app.settings.shortcut, None);
     assert!(t.find("None").is_some());
+}
+
+#[test]
+fn ports_filter_and_expand_the_listening_process() {
+    use headroom::model::group::Sum;
+    use headroom::model::ports::{Listener, Owner, Ports};
+    use headroom::model::snapshot::ProcessKey;
+
+    let mut t = Test::new();
+    t.receive(&desktop(), 18_000);
+    let mut data = (**t.app.data.as_ref().unwrap()).clone();
+    let owner = Owner {
+        key: ProcessKey { pid: 429, started: (11_644_473_600 + 3_600) * 10_000_000 },
+        name: "python.exe".into(),
+        ram: Sum { bytes: 284 << 20, unknown: 0 },
+        development: true,
+        folder: Some("api-server".into()),
+    };
+    data.apps.ports = Some(Ports {
+        listeners: vec![
+            Listener { port: 80, pid: 4, owner: None },
+            Listener { port: 8000, pid: 429, owner: Some(owner) },
+        ],
+        incomplete: false,
+    });
+    t.app.receive(data);
+    t.key(Key::Num3, Modifiers::CTRL);
+    assert_eq!(t.app.view, View::Ports);
+    for s in ["Port 8000", "PID 429", "api-server", "python.exe", "Running for 4 h", "284"] {
+        assert!(t.find(s).is_some(), "missing {s}");
+    }
+    assert!(t.find("Port 80").is_none());
+    t.click("Port 8000");
+    assert!(t.find("Copy PID").is_some());
+    t.click("All TCP");
+    assert!(t.find("Port 80").is_some());
+    t.key(Key::F, Modifiers::CTRL);
+    t.frame(vec![Event::Text("api".into())]);
+    assert!(t.find("Port 80").is_none());
+    assert!(t.find("Port 8000").is_some());
 }

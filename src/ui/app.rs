@@ -53,6 +53,7 @@ pub enum Action {
 pub enum View {
     Now,
     Activity,
+    Ports,
     Settings,
 }
 
@@ -66,6 +67,7 @@ pub struct App {
     pub env: Env,
     pub settings: Settings,
     pub view: View,
+    pub(super) ports: super::ports_view::PortView,
     pub data: Option<Arc<Data>>,
     /// Set when readings fail, with the reason.
     pub failure: Option<String>,
@@ -116,6 +118,7 @@ impl App {
             env,
             settings,
             view: View::Now,
+            ports: Default::default(),
             data: None,
             failure: None,
             history: History::default(),
@@ -248,6 +251,7 @@ impl App {
         match self.view {
             View::Now => self.now_view(ui, body),
             View::Activity => self.activity_view(ui, body),
+            View::Ports => self.ports_view(ui, body),
             View::Settings => self.settings_view(ui, body),
         }
     }
@@ -255,10 +259,14 @@ impl App {
     fn shortcuts(&mut self, ui: &Ui) {
         let pressed = |m, k| ui.input_mut(|i| i.consume_key(m, k));
         if pressed(Modifiers::CTRL, Key::F) {
-            self.view = View::Now;
-            ui.memory_mut(|m| m.request_focus(Id::unique("search")));
+            if self.view == View::Ports {
+                ui.memory_mut(|m| m.request_focus(Id::unique("port search")));
+            } else {
+                self.view = View::Now;
+                ui.memory_mut(|m| m.request_focus(Id::unique("search")));
+            }
         }
-        for (key, view) in [(Key::Num1, View::Now), (Key::Num2, View::Activity), (Key::Comma, View::Settings)] {
+        for (key, view) in [(Key::Num1, View::Now), (Key::Num2, View::Activity), (Key::Num3, View::Ports), (Key::Comma, View::Settings)] {
             if pressed(Modifiers::CTRL, key) {
                 self.view = view;
             }
@@ -284,7 +292,7 @@ impl App {
         }
         let news = self.activity.incidents.last().is_some_and(|x| x.start > self.seen_reports);
         let mut x = rect.left() + theme::EDGE;
-        for (view, name) in [(View::Now, "Now"), (View::Activity, "Activity")] {
+        for (view, name) in [(View::Now, "Now"), (View::Activity, "Activity"), (View::Ports, "Ports")] {
             let chosen = self.view == view;
             // Both weights take the same room, so nothing moves when it changes.
             let width = ui.painter().layout_no_wrap(name.into(), theme::strong(), pal.text).size().x.ceil();

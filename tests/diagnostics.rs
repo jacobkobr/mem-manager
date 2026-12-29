@@ -110,11 +110,13 @@ fn survivor_keeps_original_owner_through_regrouping() {
     let orphan = frame(vec![child], &[]);
     d.add(0, &both);
     d.add(10, &both);
+    assert!(d.launcher(server().key, &both, 10).unwrap().contains("open"));
     for t in (20..200).step_by(10) {
         d.add(t, &orphan);
         assert!(d.reports.is_empty());
     }
     d.add(200, &orphan);
+    assert!(d.launcher(server().key, &orphan, 200).unwrap().contains("exited 3 min ago"));
     let id = &orphan.apps[0].id;
     let r = &d.reports[id];
     assert_eq!(r.label, "After exit");
