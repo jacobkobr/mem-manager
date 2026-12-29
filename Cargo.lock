@@ -1328,6 +1328,7 @@ dependencies = [
  "serde_json",
  "softbuffer",
  "windows 0.101.0",
+ "windows-registry",
  "winit",
 ]
 
@@ -3058,6 +3059,17 @@ checksum = "f0a017bb8eab108f37103deaa4eaad24ce324c30c6f72628a59250be24c87466"
 dependencies = [
  "windows-core 0.101.0",
  "windows-time",
+]
+
+[[package]]
+name = "windows-registry"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "02752bf7fbdcce7f2a27a742f798510f3e5ad88dbe84871e5168e2120c3d5720"
+dependencies = [
+ "windows-link 0.2.1",
+ "windows-result 0.4.1",
+ "windows-strings 0.5.1",
 ]
 
 [[package]]

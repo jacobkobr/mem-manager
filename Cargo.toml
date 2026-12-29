@@ -11,6 +11,7 @@ egui-winit = { version = "0.38.1", default-features = false, features = ["access
 egui_system_font_provider = "0.38.1"
 png = "0.18.1"
 serde_json = "1"
+windows-registry = "0.6.1"
 softbuffer = { version = "0.4.8", default-features = false }
 winit = { version = "0.30.13", default-features = false, features = ["rwh_06"] }
 

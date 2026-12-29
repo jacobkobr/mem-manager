@@ -12,6 +12,7 @@ mod ports_view;
 mod process_control;
 mod settings_view;
 mod shell;
+mod startup;
 mod store;
 pub mod theme;
 mod task_dialog;

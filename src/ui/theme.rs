@@ -114,6 +114,7 @@ pub mod glyph {
     pub const CHEVRON_DOWN: &str = "\u{E70D}";
     pub const SEARCH: &str = "\u{E721}";
     pub const CLEAR: &str = "\u{E711}";
+    pub const STARTUP: &str = "\u{E7E8}";
     pub const SETTINGS: &str = "\u{E713}";
     pub const BACK: &str = "\u{E72B}";
     pub const SORTED: &str = "\u{E74B}";

@@ -48,6 +48,8 @@ pub enum Action {
     SaveSettings,
     ClearActivity,
     StartWithWindows(bool),
+    ToggleStartup(usize),
+    StartupSettings,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,6 +110,8 @@ pub struct App {
     pub taken: bool,
     /// Whether Windows starts mem-manager.
     pub starts: bool,
+    pub(super) startup: super::startup::Catalog,
+    pub(super) startup_error: bool,
     pub(super) show_details: bool,
 }
 
@@ -150,6 +154,8 @@ impl App {
             refused: false,
             taken: false,
             starts: false,
+            startup: Default::default(),
+            startup_error: false,
             show_details: false,
         }
     }
@@ -173,6 +179,7 @@ impl App {
         self.history.settle();
         self.diagnostics.add(data.at, &data.apps);
         self.activity.add(data.at, &levels, &data.apps, gpu, f64::from(self.settings.low) / 100.0);
+        self.startup.index(&data.apps);
         self.data = Some(Arc::new(data));
         self.arrange(&levels);
     }
@@ -246,7 +253,7 @@ impl App {
         if self.view != View::Settings {
             self.recording = false;
         }
-        if !self.recording && self.task.is_none() {
+        if !self.recording && self.task.is_none() && !self.startup_error {
             self.shortcuts(ui);
         }
         self.navigation(ui, Rect::from_min_size(all.min, vec2(all.width(), NAV)));
@@ -258,6 +265,16 @@ impl App {
             View::Settings => self.settings_view(ui, body),
         }
         self.task_dialog(ui);
+        if self.startup_error {
+            let modal = egui::Modal::new(Id::unique("startup error")).show(ui.ctx(), |ui| {
+                ui.set_width(270.);
+                ui.label("Couldn't change startup. Check Startup apps in Windows Settings.");
+                ui.button("Dismiss").clicked()
+            });
+            if modal.inner || modal.should_close() {
+                self.startup_error = false;
+            }
+        }
     }
 
     fn shortcuts(&mut self, ui: &Ui) {

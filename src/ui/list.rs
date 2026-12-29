@@ -28,6 +28,7 @@ const NAME: f32 = theme::EDGE + 48.0;
 /// One line inside an open app.
 enum Line {
     Charts,
+    Startup(usize),
     /// The second value marks a warning.
     Note(String, bool),
     Expected,
@@ -43,6 +44,7 @@ impl Line {
     fn height(&self) -> f32 {
         match self {
             Line::Charts => 82.0,
+            Line::Startup(_) => 32.0,
             Line::Note(..) => 26.0,
             Line::Part(_) | Line::MoreParts(..) => theme::SUB_ROW,
             Line::Member(..) | Line::Hint => 24.0,
@@ -372,6 +374,10 @@ impl App {
                 spoken.push_str(&report.notes.join(". "));
             }
         }
+        let starts = self.startup.ids(&a.id).iter().any(|&i| self.startup.entries[i].enabled());
+        if starts {
+            spoken.push_str(", starts with Windows");
+        }
         let r = self.row(ui, row, id, &spoken, is_open, hot);
         let mid = row.center().y;
         let right = row.right() - theme::EDGE;
@@ -393,7 +399,17 @@ impl App {
             }
             let mark = if report.is_some() { 84.0 } else { 0.0 };
             let font = if is_open { theme::strong() } else { theme::body() };
-            let name = line(ui.painter(), left + NAME, mid, room - mark, &a.name, font, pal.text);
+            let badge = if starts { 21.0 } else { 0.0 };
+            let name = line(ui.painter(), left + NAME, mid, room - mark - badge, &a.name, font, pal.text);
+            let after = name.right() + badge;
+            if starts {
+                let centre = pos2(name.right() + 12., mid);
+                symbol(ui.painter(), centre, glyph::STARTUP, 13., pal.accent);
+                let area = Rect::from_center_size(centre, vec2(20., 24.));
+                if ui.rect_contains_pointer(area) {
+                    r.clone().on_hover_text("Starts with Windows. Expand or right-click to manage startup.");
+                }
+            }
             // Found by one of its parts: say which.
             let wanted = self.search.trim().to_lowercase();
             if !wanted.is_empty() && !a.name.to_lowercase().contains(&wanted) {
@@ -401,12 +417,12 @@ impl App {
                 if let Some(m) = found {
                     // A service process can run several; show the one that matched.
                     let text = m.name.split(", ").find(|s| s.to_lowercase().contains(&wanted)).unwrap_or(&m.name);
-                    let x = name.right() + 8.0;
+                    let x = after + 8.0;
                     line(ui.painter(), x, mid, left + NAME + room - x - 8.0, text, theme::small(), pal.tertiary);
                 }
             } else if let Some(report) = report {
-                symbol(ui.painter(), pos2(name.right() + 13.0, mid + 0.5), glyph::GROWING, 10.0, pal.low);
-                line(ui.painter(), name.right() + 20.0, mid, 68.0, report.label, theme::small(), pal.low);
+                symbol(ui.painter(), pos2(after + 13.0, mid + 0.5), glyph::GROWING, 10.0, pal.low);
+                line(ui.painter(), after + 20.0, mid, 68.0, report.label, theme::small(), pal.low);
             }
             self.values(ui, right, mid, Some(a.ram), gpu, true);
         }
@@ -471,6 +487,18 @@ impl App {
             if ui.button("Copy details").clicked() {
                 ui.ctx().copy_text(self.describe(a));
             }
+            let ids = self.startup.ids(&a.id);
+            for &index in ids {
+                let entry = &self.startup.entries[index];
+                let label = if ids.len() == 1 {
+                    entry.label().to_owned()
+                } else {
+                    format!("{} · {}", entry.label(), entry.name)
+                };
+                if ui.button(label).on_hover_text(&entry.name).clicked() {
+                    self.actions.push(entry.action(index));
+                }
+            }
             if Self::can_end(a) && ui.button("End task…").clicked() {
                 self.task = Some(super::task_dialog::TaskDialog::for_group(a));
             }
@@ -494,6 +522,7 @@ impl App {
     /// What an open app shows, from the most to the least useful.
     fn lines(&self, a: &AppUse) -> Vec<Line> {
         let mut out = vec![Line::Charts];
+        out.extend(self.startup.ids(&a.id).iter().copied().map(Line::Startup));
         if let Some(report) = self.diagnostics.reports.get(&a.id) {
             out.extend(report.notes.iter().enumerate().map(|(i, text)| Line::Note(text.clone(), i == 0)));
             if !report.workers.is_empty() {
@@ -546,6 +575,19 @@ impl App {
         let room = right - numbers - left;
         match item {
             Line::Charts => self.charts(ui, a, Rect::from_min_max(pos2(left, rect.top() + 4.0), pos2(right, rect.bottom() - 10.0))),
+            Line::Startup(index) => {
+                let entry = &self.startup.entries[*index];
+                let id = Id::unique(("startup", &a.id, index));
+                let b = text_button(ui, &pal, id, pos2(left, mid), entry.label());
+                if b.clicked() {
+                    self.actions.push(entry.action(*index));
+                }
+                let x = b.rect.right() + 12.;
+                let state = if entry.enabled() { "On" } else { "Off" };
+                let text = format!("{}  ·  {}", entry.name, state);
+                line(ui.painter(), x, mid, right - x, &text, theme::small(), pal.secondary);
+                b.on_hover_text(format!("{}\nApplies at sign-in. Running apps stay open.", entry.name));
+            }
             Line::Expected => {
                 let r = text_button(ui, &pal, Id::unique(("expected", &a.id)), pos2(left, mid), "Expected this run");
                 if r.clicked() {
