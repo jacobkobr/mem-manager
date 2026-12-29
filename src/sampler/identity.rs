@@ -26,6 +26,7 @@ use crate::model::snapshot::{Identity, ProcessKey};
 /// What a file says about itself. Shared by all processes of one executable.
 #[derive(Clone, Default)]
 struct FileInfo {
+    version: Option<String>,
     product: Option<String>,
     description: Option<String>,
     game: Option<String>,
@@ -85,9 +86,10 @@ impl Identities {
         }
         if let Some(path) = &id.path {
             let file = self.by_path.entry(path.clone()).or_insert_with(|| {
-                let (product, description) = version_info(path);
-                FileInfo { product, description, game: steam_game(path) }
+                let (product, description, version) = version_info(path);
+                FileInfo { version, product, description, game: steam_game(path) }
             });
+            id.version = file.version.clone();
             id.product = file.product.clone();
             id.description = file.description.clone();
             id.game = file.game.clone();
@@ -225,19 +227,19 @@ fn package_family(h: HANDLE) -> Option<String> {
     (status == ERROR_SUCCESS).then(|| from_wide(&buf))
 }
 
-/// Product name and file description.
-fn version_info(path: &str) -> (Option<String>, Option<String>) {
+/// Product name, file description and version, when present.
+fn version_info(path: &str) -> (Option<String>, Option<String>, Option<String>) {
     let path = HSTRING::from(path);
     // SAFETY: `block` has the size Windows asked for, and every pointer returned
     // by `VerQueryValueW` points into it and is used while it is alive.
     unsafe {
         let size = GetFileVersionInfoSizeW(&path, None);
         if size == 0 {
-            return (None, None);
+            return (None, None, None);
         }
         let mut block = vec![0u8; size as usize];
         if GetFileVersionInfoW(&path, None, size, block.as_mut_ptr().cast()).is_err() {
-            return (None, None);
+            return (None, None, None);
         }
 
         let query = |key: &str| -> Option<(*const c_void, u32)> {
@@ -262,6 +264,6 @@ fn version_info(path: &str) -> (Option<String>, Option<String>) {
                 Some(from_wide(text).trim().to_string()).filter(|s| !s.is_empty())
             })
         };
-        (text("ProductName"), text("FileDescription"))
+        (text("ProductName"), text("FileDescription"), text("FileVersion"))
     }
 }

@@ -94,12 +94,14 @@ pub fn read(text: &str) -> Option<Snapshot> {
             }),
             "process" => processes.push(Process {
                 key: ProcessKey { pid: int(1)? as u32, started: int(2)? },
+                cpu_ticks: None,
                 parent_pid: int(3)? as u32,
                 name: f.get(4)?.to_string(),
                 id: Arc::new(Identity {
                     path: text(5)?,
                     product: text(6)?,
                     description: text(7)?,
+                    version: None,
                     package: text(8)?,
                     game: text(9)?,
                     role: Role::from_code(f.get(10)?),

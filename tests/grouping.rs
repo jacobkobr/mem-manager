@@ -35,6 +35,7 @@ fn add(snap: &mut Snapshot, pid: u32, parent: u32, started: u64, name: &str, id:
     let mb = Reading::Bytes(100 << 20);
     snap.processes.push(Process {
         key: ProcessKey { pid, started },
+        cpu_ticks: None,
         parent_pid: parent,
         name: name.into(),
         id: Arc::new(id),
