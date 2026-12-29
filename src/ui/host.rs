@@ -19,7 +19,8 @@ use winit::window::{Icon as WindowIcon, Window, WindowId};
 use super::app::{Action, App, Data, Env};
 use super::list::extension_icon;
 use super::raster::{Canvas, Raster};
-use super::{native, store, theme};
+use super::shell::{self, Shell, Wanted};
+use super::{mark, native, store, theme};
 use crate::model::activity::Activity;
 use crate::model::group::group;
 use crate::model::history::History;
@@ -40,6 +41,7 @@ enum Message {
     Failed(String),
     Icon(String, Option<Icon>),
     Access(accesskit_winit::Event),
+    Shell(shell::Event),
 }
 
 impl From<accesskit_winit::Event> for Message {
@@ -55,9 +57,23 @@ enum Ask {
     Icons(usize),
 }
 
-pub fn run(quiet: bool) -> Result<(), Error> {
+/// How to start.
+#[derive(Clone, Copy, Default)]
+pub struct Start {
+    /// Does not take the focus.
+    pub quiet: bool,
+    /// Only in the tray.
+    pub hidden: bool,
+    /// Runs beside another Headroom. For tests.
+    pub separate: bool,
+}
+
+pub fn run(start: Start) -> Result<(), Error> {
+    if !start.separate && shell::show_running() {
+        return Ok(());
+    }
     let events = EventLoop::<Message>::with_user_event().build()?;
-    let mut host = Host { proxy: events.create_proxy(), quiet, live: None, failed: None };
+    let mut host = Host { proxy: events.create_proxy(), start, live: None, failed: None };
     events.run_app(&mut host)?;
     host.failed.map_or(Ok(()), Err)
 }
@@ -72,7 +88,7 @@ pub fn fatal(why: &str) {
 
 struct Host {
     proxy: EventLoopProxy<Message>,
-    quiet: bool,
+    start: Start,
     live: Option<Live>,
     failed: Option<Error>,
 }
@@ -90,6 +106,9 @@ struct Live {
     next: Option<Instant>,
     saved: Instant,
     visible: bool,
+    /// Closed, but still running in the tray.
+    hidden: bool,
+    shell: Option<Shell>,
 }
 
 impl ApplicationHandler<Message> for Host {
@@ -97,7 +116,7 @@ impl ApplicationHandler<Message> for Host {
         if self.live.is_some() {
             return;
         }
-        match Live::open(events, &self.proxy, self.quiet) {
+        match Live::open(events, &self.proxy, self.start) {
             Ok(live) => self.live = Some(live),
             Err(e) => {
                 self.failed = Some(e);
@@ -115,8 +134,11 @@ impl ApplicationHandler<Message> for Host {
         }
     }
 
-    fn user_event(&mut self, _: &ActiveEventLoop, message: Message) {
+    fn user_event(&mut self, events: &ActiveEventLoop, message: Message) {
         if let Some(live) = &mut self.live {
+            if matches!(message, Message::Shell(shell::Event::Quit)) {
+                return self.quit(events);
+            }
             live.message(message);
         }
     }
@@ -125,8 +147,10 @@ impl ApplicationHandler<Message> for Host {
         let Some(live) = &mut self.live else { return };
         match &event {
             WindowEvent::CloseRequested => {
-                live.save();
-                return events.exit();
+                if live.app.settings.stay && live.shell.is_some() {
+                    return live.hide();
+                }
+                return self.quit(events);
             }
             WindowEvent::RedrawRequested => return live.paint(),
             WindowEvent::Resized(size) => {
@@ -150,14 +174,24 @@ impl ApplicationHandler<Message> for Host {
     }
 }
 
+impl Host {
+    fn quit(&mut self, events: &ActiveEventLoop) {
+        if let Some(live) = &mut self.live {
+            live.save();
+            live.shell = None;
+        }
+        events.exit();
+    }
+}
+
 impl Live {
-    fn open(events: &ActiveEventLoop, proxy: &EventLoopProxy<Message>, quiet: bool) -> Result<Self, Error> {
+    fn open(events: &ActiveEventLoop, proxy: &EventLoopProxy<Message>, start: Start) -> Result<Self, Error> {
         let mut look = Window::default_attributes()
             .with_title("Headroom")
             .with_inner_size(LogicalSize::new(460.0, 680.0))
             .with_min_inner_size(LogicalSize::new(360.0, 420.0))
-            .with_window_icon(mark(32))
-            .with_active(!quiet)
+            .with_window_icon(WindowIcon::from_rgba(mark::rgba(32), 32, 32).ok())
+            .with_active(!start.quiet)
             // Shown after the first frame, so it never flashes white.
             .with_visible(false);
         if let Some((x, y, width, height)) = store::window() {
@@ -184,7 +218,12 @@ impl Live {
         input.init_accesskit(events, &window, proxy.clone());
 
         let env = Env { clock: clock::read(), dark: native::dark(), motion: native::motion() };
-        let app = App::new(env, store::settings(), store::activity());
+        let mut app = App::new(env, store::settings(), store::activity());
+        app.starts = native::starts_with_windows();
+        // Without a tray icon Headroom still works, and then closing it quits.
+        let tell = proxy.clone();
+        let shell = Shell::start(move |e| drop(tell.send_event(Message::Shell(e)))).ok();
+        let hidden = start.hidden && shell.is_some();
         let (ask, asked) = channel();
         let to_window = proxy.clone();
         std::thread::Builder::new().name("readings".into()).spawn(move || read(&asked, &to_window))?;
@@ -200,14 +239,18 @@ impl Live {
             painted: Instant::now() - FRAME,
             next: None,
             saved: Instant::now(),
-            visible: true,
+            visible: !hidden,
+            hidden,
+            shell,
         };
         live.restyle();
         live.ask_for_icons();
-        let every = Duration::from_secs(live.app.settings.every.into());
-        let _ = live.ask.send(Ask::Every(every));
-        live.paint();
-        live.window.set_visible(true);
+        live.set_pace();
+        live.tell_shell();
+        if !hidden {
+            live.paint();
+            live.window.set_visible(true);
+        }
         Ok(live)
     }
 
@@ -221,6 +264,15 @@ impl Live {
             }
             Message::Failed(why) => self.app.failure = Some(why),
             Message::Icon(app, icon) => self.app.set_icon(&self.ctx, &app, icon),
+            Message::Shell(e) => match e {
+                shell::Event::Show => self.show(),
+                shell::Event::Toggle if !native::is_in_front(self.handle()) => self.show(),
+                shell::Event::Toggle if self.app.settings.stay => self.hide(),
+                shell::Event::Toggle => self.window.set_minimized(true),
+                shell::Event::Shortcut(accepted) => self.app.taken = !accepted,
+                // Handled by the host.
+                shell::Event::Quit => {}
+            },
             Message::Access(e) => match e.window_event {
                 accesskit_winit::WindowEvent::InitialTreeRequested => self.ctx.enable_accesskit(),
                 accesskit_winit::WindowEvent::ActionRequested(request) => self.input.on_accesskit_action_request(request),
@@ -238,7 +290,46 @@ impl Live {
         self.next = Some(self.next.map_or(at, |t| t.min(at)));
     }
 
+    fn show(&mut self) {
+        self.hidden = false;
+        if self.window.is_minimized() == Some(true) {
+            self.window.set_minimized(false);
+        }
+        self.set_visible(true);
+        // Painted first, so that old numbers never show.
+        self.paint();
+        self.window.set_visible(true);
+        native::bring_to_front(self.handle());
+    }
+
+    fn hide(&mut self) {
+        self.save();
+        self.set_visible(false);
+        self.hidden = true;
+        self.app.recording = false;
+        self.tell_shell();
+        self.window.set_visible(false);
+    }
+
+    fn handle(&self) -> isize {
+        match self.window.window_handle().map(|h| h.as_raw()) {
+            Ok(RawWindowHandle::Win32(h)) => h.hwnd.get(),
+            _ => 0,
+        }
+    }
+
+    fn tell_shell(&self) {
+        if let Some(shell) = &self.shell {
+            // While new keys are being chosen, the old ones must reach the window.
+            let shortcut = self.app.settings.shortcut.filter(|_| !self.app.recording);
+            shell.want(Wanted { shortcut, button: self.app.settings.button });
+        }
+    }
+
     fn paint(&mut self) {
+        if self.hidden {
+            return;
+        }
         let size = self.window.inner_size();
         let (Some(width), Some(height)) = (NonZeroU32::new(size.width), NonZeroU32::new(size.height)) else { return };
         self.painted = Instant::now();
@@ -262,6 +353,7 @@ impl Live {
         for action in std::mem::take(&mut self.app.actions) {
             self.act(action);
         }
+        self.tell_shell();
         if let Some(view) = out.viewport_output.get(&egui::ViewportId::ROOT) {
             self.paint_soon(view.repaint_delay);
         }
@@ -278,6 +370,11 @@ impl Live {
                 self.restyle();
                 self.set_pace();
             }
+            Action::StartWithWindows(on) => {
+                native::start_with_windows(on);
+                self.app.starts = native::starts_with_windows();
+                self.paint_soon(Duration::ZERO);
+            }
             Action::ClearActivity => {
                 self.app.activity = Activity::default();
                 self.app.history = History::default();
@@ -292,6 +389,7 @@ impl Live {
     }
 
     fn set_visible(&mut self, visible: bool) {
+        let visible = visible && !self.hidden;
         if self.visible != visible {
             self.visible = visible;
             self.set_pace();
@@ -312,11 +410,7 @@ impl Live {
 
     fn restyle(&mut self) {
         self.app.restyle(&self.ctx);
-        if let Ok(handle) = self.window.window_handle()
-            && let RawWindowHandle::Win32(h) = handle.as_raw()
-        {
-            native::blend_title_bar(h.hwnd.get(), &self.app.pal);
-        }
+        native::blend_title_bar(self.handle(), &self.app.pal);
     }
 
     fn ask_for_icons(&mut self) {
@@ -419,23 +513,4 @@ fn read(asked: &Receiver<Ask>, window: &EventLoopProxy<Message>) {
             }
         }
     }
-}
-
-/// The app's own icon: a frame that is partly full, with the room left on top.
-fn mark(side: u32) -> Option<WindowIcon> {
-    let unit = side as f32 / 16.0;
-    let inside = |x: f32, y: f32, left: f32, top: f32, right: f32, bottom: f32, r: f32| {
-        let dx = (left + r - x).max(x - (right - r)).max(0.0);
-        let dy = (top + r - y).max(y - (bottom - r)).max(0.0);
-        (r - (dx * dx + dy * dy).sqrt() + 0.5 / unit).clamp(0.0, 1.0 / unit) * unit
-    };
-    let mut rgba = Vec::with_capacity((side * side * 4) as usize);
-    for i in 0..side * side {
-        let (x, y) = (((i % side) as f32 + 0.5) / unit, ((i / side) as f32 + 0.5) / unit);
-        let frame = inside(x, y, 1.5, 1.0, 14.5, 15.0, 3.0) - inside(x, y, 3.0, 2.5, 13.0, 13.5, 1.7);
-        let level = inside(x, y, 4.2, 7.6, 11.8, 12.3, 0.8);
-        let alpha = frame.max(level).clamp(0.0, 1.0);
-        rgba.extend([0x2C, 0x98, 0xAA, (alpha * 255.0) as u8]);
-    }
-    WindowIcon::from_rgba(rgba, side, side).ok()
 }

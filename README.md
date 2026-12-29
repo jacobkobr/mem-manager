@@ -2,8 +2,8 @@
 
 Shows what is using RAM and GPU memory on Windows 11, by app and in plain terms.
 
-**Status:** the readings, the grouping into apps and the window work. Closing apps, "Make room", the tray
-icon and notifications are not built yet.
+**Status:** the readings, the grouping into apps, the window, the shortcut and a plain tray icon work.
+Closing apps, "Make room", memory levels in the tray icon and notifications are not built yet.
 
 ## Build
 
@@ -18,6 +18,19 @@ cargo run --example shots -- FOLDER             # draws every screen to image fi
 
 It needs no admin rights and makes no network connections. Settings and activity are text files in
 `%LOCALAPPDATA%\Headroom`. Activity holds app names and sizes. Launch flags are never stored.
+
+## Opening it
+
+- **Shortcut:** Ctrl + Alt + H, from any program. Change or remove it in Settings.
+- **Task Manager:** a button beside the window buttons. Task Manager takes no add-ons, so this is a small
+  window of Headroom's own that follows the title bar. Nothing is put into Task Manager and no hooks are used.
+  It is not shown when Task Manager is very narrow, and may be covered while Task Manager is set to
+  "Always on top".
+- **Tray icon:** click to open, right-click to quit.
+
+All of these need Headroom to be running, so closing the window leaves it in the tray. Settings can change
+that, and can start Headroom with Windows. That adds one value, `Headroom`, to
+`HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`.
 
 ## How it is built
 

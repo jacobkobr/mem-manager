@@ -308,7 +308,11 @@ fn main() {
         ("settings", normal, 1.5, false, Box::new(|s| {
             s.app.view = View::Settings;
             s.settle();
-            s.click(60.0, 372.0);
+            s.app.recording = true;
+        })),
+        ("settings-dark", vec2(460.0, 760.0), 1.0, true, Box::new(|s| {
+            s.app.view = View::Settings;
+            s.app.taken = true;
         })),
     ];
     std::thread::scope(|scope| {

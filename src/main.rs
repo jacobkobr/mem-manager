@@ -1,9 +1,11 @@
 #![windows_subsystem = "windows"]
 
+use headroom::ui::host::{Start, fatal, run};
+
 fn main() {
-    // For tests that must not take the focus from what the user is doing.
-    let quiet = std::env::args().any(|a| a == "--no-focus");
-    if let Err(e) = headroom::ui::host::run(quiet) {
-        headroom::ui::host::fatal(&e.to_string());
+    let has = |name: &str| std::env::args().any(|a| a == name);
+    let start = Start { hidden: has("--background"), quiet: has("--no-focus"), separate: has("--separate") };
+    if let Err(e) = run(start) {
+        fatal(&e.to_string());
     }
 }

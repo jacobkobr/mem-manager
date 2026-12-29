@@ -46,6 +46,7 @@ pub enum Action {
     ShowFile(String),
     SaveSettings,
     ClearActivity,
+    StartWithWindows(bool),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -94,6 +95,14 @@ pub struct App {
     pub(super) open_report: Option<u64>,
     seen_reports: u64,
     pub(super) confirm_clear: bool,
+    /// Waiting for the user to press a new shortcut.
+    pub recording: bool,
+    /// The keys just tried would get in the way of other programs.
+    pub(super) refused: bool,
+    /// Another program already has the shortcut.
+    pub taken: bool,
+    /// Whether Windows starts Headroom.
+    pub starts: bool,
     pub(super) show_details: bool,
 }
 
@@ -129,6 +138,10 @@ impl App {
             open_report: None,
             seen_reports,
             confirm_clear: false,
+            recording: false,
+            refused: false,
+            taken: false,
+            starts: false,
             show_details: false,
         }
     }
@@ -221,7 +234,12 @@ impl App {
     pub fn ui(&mut self, ui: &mut Ui) {
         let all = ui.max_rect();
         ui.painter().rect_filled(all, 0, self.pal.background);
-        self.shortcuts(ui);
+        if self.view != View::Settings {
+            self.recording = false;
+        }
+        if !self.recording {
+            self.shortcuts(ui);
+        }
         self.navigation(ui, Rect::from_min_size(all.min, vec2(all.width(), NAV)));
         let body = Rect::from_min_max(pos2(all.left(), all.top() + NAV), all.max);
         match self.view {
