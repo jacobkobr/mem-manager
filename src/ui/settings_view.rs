@@ -92,6 +92,10 @@ impl App {
                 *value = i == 1;
             }
         }
+        y += 34.;
+        if text_button(ui, &pal, Id::unique("startup settings"), pos2(left, y), "Manage Windows startup apps").clicked() {
+            self.actions.push(Action::StartupSettings);
+        }
         if starts != self.starts {
             self.actions.push(Action::StartWithWindows(starts));
         }

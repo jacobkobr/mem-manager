@@ -388,5 +388,48 @@ mod tests {
         catalog.entries[0].state = 3;
         assert_eq!(catalog.entries[0].label(), "Enable startup");
         assert!(!catalog.entries[0].enabled());
+
+        use crate::{
+            model::format::Clock,
+            ui::{App, Data, Env, theme},
+        };
+        let ctx = egui::Context::default();
+        ctx.set_fonts(theme::fonts().unwrap());
+        let env = Env {
+            clock: Clock {
+                offset: 0,
+                hour24: true,
+            },
+            dark: true,
+            motion: false,
+        };
+        let mut view = App::new(env, Default::default(), Default::default());
+        view.restyle(&ctx);
+        view.startup = catalog;
+        view.open.insert(app.id.clone());
+        view.receive(Data {
+            at: 100,
+            ram: snap.ram,
+            adapters: snap.adapters,
+            apps,
+            problems: vec![],
+            took: 0.,
+        });
+        for (state, label) in [(2, "Disable startup"), (3, "Enable startup")] {
+            view.startup.entries[0].state = state;
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(460., 900.))),
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(input, |ui| view.ui(ui));
+            out.textures_delta.clear();
+            let drawn = |text: &str| {
+                out.shapes
+                    .iter()
+                    .any(|s| matches!(&s.shape,egui::Shape::Text(t) if t.galley.job.text==text))
+            };
+            assert!(drawn(label));
+            assert_eq!(drawn(theme::glyph::STARTUP), state == 2);
+        }
     }
 }
