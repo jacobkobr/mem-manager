@@ -33,6 +33,10 @@ pub type GpuSums = BTreeMap<AdapterId, Sum>;
 
 #[derive(Clone, Debug)]
 pub struct Member {
+    pub cpu_ticks: Option<u64>,
+    pub parent_pid: u32,
+    pub commit: Reading,
+    pub identity: Arc<Identity>,
     pub key: ProcessKey,
     /// File name, the services it runs, or its browser extensions.
     pub name: String,
@@ -78,6 +82,8 @@ impl App {
 
 #[derive(Clone, Debug, Default)]
 pub struct Apps {
+    /// PIDs with visible top-level windows on this desktop, if sampled.
+    pub windows: Option<std::collections::HashSet<u32>>,
     /// Largest RAM first.
     pub apps: Vec<App>,
     /// Memory that Windows holds in compressed form for all apps.
@@ -371,7 +377,17 @@ fn build(id: String, list: &[usize], tree: &Tree, gpu_of: &HashMap<u32, GpuSums>
             }
         }
         app.possibly_more += p.possibly_more();
-        part.members.push(Member { key: p.key, name: member_name(p), extension: None, ram, gpu });
+        part.members.push(Member {
+            cpu_ticks: p.cpu_ticks,
+            parent_pid: p.parent_pid,
+            commit: p.commit,
+            identity: p.id.clone(),
+            key: p.key,
+            name: member_name(p),
+            extension: None,
+            ram,
+            gpu,
+        });
     }
     for part in &mut app.parts {
         part.members.sort_by(|a, b| b.ram.bytes.cmp(&a.ram.bytes).then(a.key.pid.cmp(&b.key.pid)));
