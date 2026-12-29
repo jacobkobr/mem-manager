@@ -52,6 +52,7 @@ impl From<accesskit_winit::Event> for Message {
 
 /// What the reading thread should do from now on.
 enum Ask {
+    Ports(bool),
     Every(Duration),
     /// Width of icons in pixels. Sends all of them again.
     Icons(usize),
@@ -339,7 +340,11 @@ impl Live {
 
         let input = self.input.take_egui_input(&self.window);
         let app = &mut self.app;
+        let before = app.view;
         let mut out = self.ctx.run_ui(input, |ui| app.ui(ui));
+        if before != app.view && self.visible {
+            let _ = self.ask.send(Ask::Ports(app.view == super::View::Ports));
+        }
         self.input.handle_platform_output(&self.window, std::mem::take(&mut out.platform_output));
         self.raster.update(&mut out.textures_delta);
         let shapes = self.ctx.tessellate(out.shapes, out.pixels_per_point);
@@ -396,6 +401,7 @@ impl Live {
         let visible = visible && !self.hidden;
         if self.visible != visible {
             self.visible = visible;
+            let _ = self.ask.send(Ask::Ports(visible && self.app.view == super::View::Ports));
             self.set_pace();
             if visible {
                 self.paint_soon(Duration::ZERO);
@@ -448,12 +454,20 @@ fn now() -> u64 {
 fn read(asked: &Receiver<Ask>, window: &EventLoopProxy<Message>) {
     let mut sampler = Sampler::new();
     let mut extensions = Extensions::default();
+    let mut ports = false;
     let mut every = Duration::from_secs(1);
     let mut side = 40;
     let mut sent: HashSet<String> = HashSet::new();
     let mut due = Instant::now();
     loop {
         match asked.recv_timeout(due.saturating_duration_since(Instant::now())) {
+            Ok(Ask::Ports(enabled)) => {
+                ports = enabled;
+                if enabled {
+                    due = Instant::now();
+                }
+                continue;
+            }
             Ok(Ask::Every(d)) => {
                 every = d;
                 due = due.min(Instant::now() + every);
@@ -482,6 +496,9 @@ fn read(asked: &Receiver<Ask>, window: &EventLoopProxy<Message>) {
         };
         let mut apps = group(&snap);
         apps.windows = crate::sampler::visible_processes();
+        if ports {
+            apps.ports = Some(crate::sampler::ports::read(&snap.processes));
+        }
         extensions.name(&mut apps);
         let members = apps.apps.iter().flat_map(|a| &a.parts).flat_map(|p| &p.members);
         let shown: HashSet<String> = members.filter_map(|m| m.extension.clone()).collect();
