@@ -10,8 +10,32 @@ pub enum Theme {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TrayMode {
+    Ram,
+    Gpu,
+    Higher,
+    Free,
+    Icon,
+}
+
+impl TrayMode {
+    pub const ALL: [Self; 5] = [Self::Ram, Self::Gpu, Self::Higher, Self::Free, Self::Icon];
+
+    fn key(self) -> &'static str {
+        match self {
+            Self::Ram => "ram",
+            Self::Gpu => "gpu",
+            Self::Higher => "higher",
+            Self::Free => "free",
+            Self::Icon => "icon",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Settings {
     pub theme: Theme,
+    pub tray: TrayMode,
     /// Seconds between readings while the window is visible.
     pub every: u32,
     /// Percent free below which a resource counts as low.
@@ -33,6 +57,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             theme: Theme::System,
+            tray: TrayMode::Ram,
             every: 1,
             low: 10,
             keep_days: 7,
@@ -50,8 +75,8 @@ impl Settings {
         let theme = THEMES.iter().find(|t| t.0 == self.theme).map_or("system", |t| t.1);
         let shortcut = self.shortcut.map_or("none".into(), |s| s.to_string());
         format!(
-            "theme = {theme}\nevery = {}\nlow = {}\nkeep_days = {}\nshortcut = {shortcut}\nbutton = {}\nstay = {}\n",
-            self.every, self.low, self.keep_days, self.button, self.stay
+            "theme = {theme}\ntray = {}\nevery = {}\nlow = {}\nkeep_days = {}\nshortcut = {shortcut}\nbutton = {}\nstay = {}\n",
+            self.tray.key(), self.every, self.low, self.keep_days, self.button, self.stay
         )
     }
 
@@ -63,6 +88,7 @@ impl Settings {
             let pick = |from: &[u32], now: u32| value.parse().ok().filter(|v| from.contains(v)).unwrap_or(now);
             match name.trim() {
                 "theme" => s.theme = THEMES.iter().find(|t| t.1 == value).map_or(s.theme, |t| t.0),
+                "tray" => s.tray = TrayMode::ALL.into_iter().find(|m| m.key() == value).unwrap_or(s.tray),
                 "every" => s.every = pick(&EVERY, s.every),
                 "low" => s.low = pick(&LOW, s.low),
                 "keep_days" => s.keep_days = pick(&KEEP_DAYS, s.keep_days),
@@ -84,7 +110,7 @@ mod tests {
     #[test]
     fn round_trip_and_bad_values() {
         let shortcut = "Ctrl + Shift + F5".parse().ok();
-        let s = Settings { theme: Theme::Dark, every: 5, low: 15, keep_days: 30, shortcut, button: false, stay: false };
+        let s = Settings { theme: Theme::Dark, tray: TrayMode::Higher, every: 5, low: 15, keep_days: 30, shortcut, button: false, stay: false };
         assert_eq!(Settings::read(&s.write()), s);
         let s = Settings { shortcut: None, ..s };
         assert_eq!(Settings::read(&s.write()), s);

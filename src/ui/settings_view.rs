@@ -6,7 +6,7 @@ use super::app::{Action, App};
 use super::theme;
 use super::widgets::*;
 use crate::model::format;
-use crate::model::settings::{EVERY, KEEP_DAYS, LOW, Theme};
+use crate::model::settings::{EVERY, KEEP_DAYS, LOW, Theme, TrayMode};
 use crate::model::shortcut::Shortcut;
 use crate::model::snapshot::Reading;
 
@@ -34,6 +34,18 @@ impl App {
         let chosen = THEMES.iter().position(|t| *t == self.settings.theme).unwrap_or(0);
         if let Some(i) = choices(ui, &pal, Id::unique("theme"), right, y, &["Windows", "Light", "Dark"], chosen) {
             self.settings.theme = THEMES[i];
+        }
+
+        y += STEP;
+        label(y, "Tray icon");
+        if right - left < 404.0 {
+            y += 34.0;
+        }
+        let mode = TrayMode::ALL.iter().position(|m| *m == self.settings.tray).unwrap_or(0);
+        if let Some(i) = choices(ui, &pal, Id::unique("tray icon"), right, y,
+            &["RAM %", "VRAM %", "Higher %", "Free GB", "Icon"], mode)
+        {
+            self.settings.tray = TrayMode::ALL[i];
         }
 
         let set = &mut self.settings;
