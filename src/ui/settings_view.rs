@@ -93,7 +93,7 @@ impl App {
         }
 
         y += STEP;
-        label(y, "Activity is stored on this PC only");
+        label(y, "Activity and baselines stay on this PC");
         let question = if self.confirm_clear { "Delete all activity" } else { "Clear activity" };
         let width = ui.painter().layout_no_wrap(question.into(), theme::body(), pal.accent).size().x;
         let r = text_button(ui, &pal, Id::unique("clear activity"), pos2(right - width, y), question);
