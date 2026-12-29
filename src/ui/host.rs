@@ -17,11 +17,13 @@ use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::{Icon as WindowIcon, Window, WindowId};
 
 use super::app::{Action, App, Data, Env};
+use super::list::extension_icon;
 use super::raster::{Canvas, Raster};
 use super::{native, store, theme};
 use crate::model::activity::Activity;
 use crate::model::group::group;
 use crate::model::history::History;
+use crate::sampler::extensions::Extensions;
 use crate::sampler::icons::{self, Icon};
 use crate::sampler::{Sampler, clock};
 
@@ -345,6 +347,7 @@ fn now() -> u64 {
 /// Takes readings until the window is gone.
 fn read(asked: &Receiver<Ask>, window: &EventLoopProxy<Message>) {
     let mut sampler = Sampler::new();
+    let mut extensions = Extensions::default();
     let mut every = Duration::from_secs(1);
     let mut side = 40;
     let mut sent: HashSet<String> = HashSet::new();
@@ -377,8 +380,13 @@ fn read(asked: &Receiver<Ask>, window: &EventLoopProxy<Message>) {
                 continue;
             }
         };
-        let apps = group(&snap);
-        sent.retain(|id| apps.apps.iter().any(|a| a.id == *id));
+        let mut apps = group(&snap);
+        extensions.name(&mut apps);
+        let members = apps.apps.iter().flat_map(|a| &a.parts).flat_map(|p| &p.members);
+        let shown: HashSet<String> = members.filter_map(|m| m.extension.clone()).collect();
+        sent.retain(|id| {
+            apps.apps.iter().any(|a| a.id == *id) || id.strip_prefix("extension:").is_some_and(|e| shown.contains(e))
+        });
         let missing: Vec<(String, Option<String>)> = apps
             .apps
             .iter()
@@ -401,6 +409,12 @@ fn read(asked: &Receiver<Ask>, window: &EventLoopProxy<Message>) {
             let icon = path.and_then(|p| icons::load(&p, side));
             sent.insert(id.clone());
             if window.send_event(Message::Icon(id, icon)).is_err() {
+                return;
+            }
+        }
+        for id in shown {
+            let name = extension_icon(&id);
+            if sent.insert(name.clone()) && window.send_event(Message::Icon(name, extensions.icon(&id, side * 7 / 10))).is_err() {
                 return;
             }
         }

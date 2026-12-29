@@ -34,8 +34,10 @@ pub type GpuSums = BTreeMap<AdapterId, Sum>;
 #[derive(Clone, Debug)]
 pub struct Member {
     pub key: ProcessKey,
-    /// File name, or the services it runs.
+    /// File name, the services it runs, or its browser extensions.
     pub name: String,
+    /// ID of its first browser extension, if known.
+    pub extension: Option<String>,
     pub ram: Sum,
     pub gpu: GpuSums,
 }
@@ -68,6 +70,12 @@ pub struct App {
     pub parts: Vec<Part>,
 }
 
+impl App {
+    pub fn is_chrome(&self) -> bool {
+        self.lead.path.as_ref().is_some_and(|p| p.to_lowercase().ends_with(r"\google\chrome\application\chrome.exe"))
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Apps {
     /// Largest RAM first.
@@ -82,6 +90,8 @@ pub struct Apps {
 }
 
 pub const WINDOWS: &str = "windows";
+/// Stands for an extension until its name is known.
+pub const UNNAMED: &str = "Unnamed extension";
 const COMPRESSION: &str = "Memory Compression";
 
 pub fn group(snap: &Snapshot) -> Apps {
@@ -361,7 +371,7 @@ fn build(id: String, list: &[usize], tree: &Tree, gpu_of: &HashMap<u32, GpuSums>
             }
         }
         app.possibly_more += p.possibly_more();
-        part.members.push(Member { key: p.key, name: member_name(p), ram, gpu });
+        part.members.push(Member { key: p.key, name: member_name(p), extension: None, ram, gpu });
     }
     for part in &mut app.parts {
         part.members.sort_by(|a, b| b.ram.bytes.cmp(&a.ram.bytes).then(a.key.pid.cmp(&b.key.pid)));
@@ -395,7 +405,13 @@ fn tidy(name: &str) -> String {
 }
 
 fn member_name(p: &Process) -> String {
-    if p.id.services.is_empty() { p.name.clone() } else { p.id.services.join(", ") }
+    if p.id.role == Role::Extension {
+        UNNAMED.into()
+    } else if p.id.services.is_empty() {
+        p.name.clone()
+    } else {
+        p.id.services.join(", ")
+    }
 }
 
 fn part_label(p: &Process, lead: &Process, is_browser: bool) -> String {

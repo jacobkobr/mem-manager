@@ -36,6 +36,7 @@ It needs no admin rights and makes no network connections. Settings and activity
 | GPU name and capacity | DXGI |
 | GPU memory in use | `\GPU Adapter Memory(*)\Dedicated Usage` |
 | GPU memory per process | `\GPU Process Memory(*)\Dedicated Usage` |
+| Extension names | Chrome's Task Manager window, matched by process ID, and the manifest in the extension's folder |
 | Compressed memory | Private working set of Windows' "Memory Compression" process |
 | Shared and system memory | A remainder: memory in use, minus everything that belongs to a process |
 
@@ -50,4 +51,8 @@ It needs no admin rights and makes no network connections. Settings and activity
   cannot be detected.
 - **GPU sums per app** need not match the card's total, because memory shared between processes can be
   counted more than once.
-- **Which tab or extension** a browser process belongs to. Only the kind is known.
+- **Which tab** a browser process belongs to. Only the kind is known.
+- **Extension names, on its own.** Windows and the launch flags do not hold them. Chrome shows them in its
+  Task Manager, so Headroom reads that window while you have it open (Shift+Esc, then "All tasks"), and
+  remembers each name until its process ends or Headroom closes. It only reads, keeps nothing about tabs,
+  and saves no names. This works for Chrome in English. It uses UI Automation, as screen readers do.

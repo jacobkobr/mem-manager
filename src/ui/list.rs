@@ -13,7 +13,8 @@ use super::theme::{self, glyph};
 use super::widgets::*;
 use crate::model::activity::{Levels, Resource};
 use crate::model::format;
-use crate::model::group::{App as AppUse, Sum};
+use crate::model::group::{App as AppUse, Part, Sum, UNNAMED};
+use crate::model::role;
 use crate::model::history::Point;
 
 const HEADER: f32 = 36.0;
@@ -31,6 +32,8 @@ enum Line {
     Note(String, bool),
     Part(usize),
     Member(usize, usize),
+    /// How to get the names of extensions.
+    Hint,
     MoreParts(usize, Sum, Option<Sum>),
     Links,
 }
@@ -41,7 +44,7 @@ impl Line {
             Line::Charts => 82.0,
             Line::Note(..) => 26.0,
             Line::Part(_) | Line::MoreParts(..) => theme::SUB_ROW,
-            Line::Member(..) => 24.0,
+            Line::Member(..) | Line::Hint => 24.0,
             Line::Links => 40.0,
         }
     }
@@ -494,8 +497,11 @@ impl App {
         for i in large {
             out.push(Line::Part(i));
             let part = &a.parts[i];
-            if part.members.len() > 1 && self.open_parts.contains(&(a.id.clone(), part.label.clone())) {
+            if opens(part) && self.open_parts.contains(&(a.id.clone(), part.label.clone())) {
                 out.extend((0..part.members.len()).map(|m| Line::Member(i, m)));
+                if a.is_chrome() && part.members.iter().any(|m| m.name == UNNAMED) {
+                    out.push(Line::Hint);
+                }
             }
         }
         if !small.is_empty() {
@@ -524,7 +530,7 @@ impl App {
             }
             Line::Part(i) => {
                 let part = &a.parts[*i];
-                let many = part.members.len() > 1;
+                let many = opens(part);
                 let key = (a.id.clone(), part.label.clone());
                 let open = self.open_parts.contains(&key);
                 let id = Id::unique(("part row", &key));
@@ -542,10 +548,19 @@ impl App {
             }
             Line::Member(i, m) => {
                 let member = &a.parts[*i].members[*m];
-                let name = line(ui.painter(), left + 16.0, mid, room - 22.0, &member.name, theme::small(), pal.tertiary);
+                let mut x = left + 16.0;
+                if let Some(id) = &member.extension {
+                    self.draw_image(ui, &extension_icon(id), pos2(x + 7.0, mid), 14.0, pal.tertiary);
+                    x += 21.0;
+                }
+                let name = line(ui.painter(), x, mid, left + room - 6.0 - x, &member.name, theme::small(), pal.tertiary);
                 self.values(ui, right, mid, Some(member.ram), self.gpu_sum(&member.gpu), false);
                 ui.interact(name, Id::unique(("member", member.key.pid)), Sense::hover())
                     .on_hover_text(format!("{}\nProcess {}", member.name, member.key.pid));
+            }
+            Line::Hint => {
+                let text = "For names, press Shift+Esc in Chrome and pick All tasks";
+                line(ui.painter(), left + 16.0, mid, right - left - 16.0, text, theme::small(), pal.secondary);
             }
             Line::MoreParts(n, ram, gpu) => {
                 let id = Id::unique(("more parts", &a.id));
@@ -699,6 +714,16 @@ impl App {
 fn trend_x(rect: Rect, points: &[Point], at: u64) -> f32 {
     let last = points.last().map_or(0, |p| p.at);
     rect.right() - last.saturating_sub(at) as f32 / 600.0 * rect.width()
+}
+
+/// Extensions open even when there is one, because the name is inside.
+fn opens(part: &Part) -> bool {
+    part.members.len() > 1 || part.role == role::Role::Extension
+}
+
+/// What the icon of an extension is stored under.
+pub fn extension_icon(id: &str) -> String {
+    format!("extension:{id}")
 }
 
 fn add(total: &mut Sum, sum: Option<Sum>) {
