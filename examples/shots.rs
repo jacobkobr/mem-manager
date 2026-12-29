@@ -231,6 +231,31 @@ fn main() {
     type Shot = (&'static str, Vec2, f32, bool, Box<dyn Fn(&mut Stage) + Sync>);
     let shots: Vec<Shot> = vec![
         ("now-light", normal, 1.0, false, Box::new(|_| {})),
+        ("ports", normal, 1.0, false, Box::new(|s| {
+            use headroom::model::group::Sum;
+            use headroom::model::ports::{Listener, Owner, Ports};
+            use headroom::model::snapshot::ProcessKey;
+            let mut data = (**s.app.data.as_ref().unwrap()).clone();
+            let server = |port, pid, name: &str, folder: &str, mb: u64, age| Listener {
+                port, pid, owner: Some(Owner {
+                    key: ProcessKey { pid, started: (NOW + 11_644_473_600 - age) * 10_000_000 },
+                    name: name.into(), folder: Some(folder.into()), development: true,
+                    ram: Sum { bytes: mb * MB, unknown: 0 },
+                }),
+            };
+            data.apps.ports = Some(Ports {
+                listeners: vec![
+                    server(3000, 16840, "node.exe", "portfolio", 412, 8500u64),
+                    server(5173, 7432, "node.exe", "dashboard", 196, 1280),
+                    server(8000, 29304, "python.exe", "api-server", 284, 14400),
+                ],
+                incomplete: false,
+            });
+            s.app.receive(data);
+            s.app.view = View::Ports;
+            s.settle();
+            s.click(190., 228.);
+        })),
         ("growth", normal, 1.0, false, Box::new(|s| {
             let id = s.app.diagnostics.reports.keys().next().expect("growing process").clone();
             s.app.show(&id, "");
