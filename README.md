@@ -2,42 +2,52 @@
 
 Shows what is using RAM and GPU memory on Windows 11, by app and in plain terms.
 
-**Status:** step 1 of 5, a command-line sampler. There is no window yet, and grouping is basic.
+**Status:** the readings, the grouping into apps and the window work. Closing apps, "Make room", the tray
+icon and notifications are not built yet.
 
 ## Build
 
 Needs stable Rust with the MSVC toolchain, and the Visual Studio C++ build tools.
 
 ```
+cargo run --release                             # the window
+cargo run --release --bin headroom-cli          # the same numbers as text; --help lists options
 cargo test
-cargo run --release              # largest apps
-cargo run --release -- --help    # other options
+cargo run --example shots -- FOLDER             # draws every screen to image files, opens no window
 ```
 
-It needs no admin rights and makes no network connections.
+It needs no admin rights and makes no network connections. Settings and activity are text files in
+`%LOCALAPPDATA%\Headroom`. Activity holds app names and sizes. Launch flags are never stored.
+
+## How it is built
+
+- `sampler` makes the Windows calls. All are read-only.
+- `model` holds the rules: grouping, history, low-memory reports. It never calls Windows.
+- `ui` draws the window with `egui`. It does not use `eframe`, because opening a graphics API costs 75 to
+  170 MB before the first pixel, plus GPU memory. `ui/raster.rs` draws on the processor instead.
 
 ## Where each number comes from
 
 | Number | Source |
 | --- | --- |
-| RAM total and available | `GlobalMemoryStatusEx`. Available includes the file cache. |
+| Memory total and free | `GlobalMemoryStatusEx`. Free includes the file cache, which Windows gives up on demand. |
 | Commit used and limit | `GetPerformanceInfo` |
-| RAM per process | Private working set from `NtQuerySystemInformation`. If that fails, ToolHelp and `GetProcessMemoryInfo`. |
+| Memory per process | Private working set from `NtQuerySystemInformation`. If that fails, ToolHelp and `GetProcessMemoryInfo`. |
 | GPU name and capacity | DXGI |
 | GPU memory in use | `\GPU Adapter Memory(*)\Dedicated Usage` |
-| GPU memory per process | `\GPU Process Memory(*)\Dedicated Usage` and `\Shared Usage` |
+| GPU memory per process | `\GPU Process Memory(*)\Dedicated Usage` |
 | Compressed memory | Private working set of Windows' "Memory Compression" process |
-| Shared, kernel and drivers | A remainder: RAM in use, minus everything above that belongs to a process |
+| Shared and system memory | A remainder: memory in use, minus everything that belongs to a process |
 
 ## What it cannot measure
 
-- **RAM that an app owns but Windows counts as shared.** Some games hold gigabytes this way. It stays
-  out of the app's figure and is reported as "may hold up to", from working set and commit, when it reaches 1 GB. For ordinary apps it
-  is mostly shared libraries.
+- **Memory that an app owns but Windows counts as shared.** Some games hold gigabytes this way. It stays
+  out of the app's figure and is shown as "may hold more", from working set and commit, when it reaches
+  1 GB. For ordinary apps it is mostly shared libraries.
 - **What is inside the remainder.** A full breakdown needs admin rights.
 - **Some GPU readings.** Windows can report more than 1 TB for one process on an 8 GB card and mark it
-  as valid. Anything above the card's capacity is shown as unknown. A wrong value below the capacity
+  as valid. Anything above what the whole card has in use is shown as unknown. A smaller wrong value
   cannot be detected.
 - **GPU sums per app** need not match the card's total, because memory shared between processes can be
   counted more than once.
-- **File paths of some system services**, which Windows does not reveal without admin rights.
+- **Which tab or extension** a browser process belongs to. Only the kind is known.

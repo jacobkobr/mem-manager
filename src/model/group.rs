@@ -439,7 +439,7 @@ fn windows_part(p: &Process) -> &'static str {
         "dwm" | "csrss" => "Drawing the screen",
         "explorer" | "startmenuexperiencehost" | "shellexperiencehost" | "shellhost" | "sihost" | "searchhost"
         | "textinputhost" | "widgets" | "widgetboard" | "widgetservice" | "msedgewebview2" | "ctfmon" => {
-            "Desktop, taskbar and search"
+            "Desktop and taskbar"
         }
         "searchindexer" | "searchprotocolhost" | "searchfilterhost" => "File indexing",
         "lsass" | "lsaiso" | "secure system" => "Security",

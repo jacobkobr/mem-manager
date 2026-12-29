@@ -1,0 +1,15 @@
+//! The window. `App` holds what is shown and draws it with egui. `host` puts it
+//! in a real window, and `examples/shots.rs` draws it straight to image files.
+
+mod activity_view;
+mod app;
+pub mod host;
+mod list;
+mod native;
+pub mod raster;
+mod settings_view;
+mod store;
+pub mod theme;
+mod widgets;
+
+pub use app::{Action, App, Data, Env, View};

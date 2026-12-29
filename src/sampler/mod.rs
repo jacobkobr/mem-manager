@@ -1,6 +1,8 @@
 //! Reads memory use from Windows. Every query is read-only.
 
+pub mod clock;
 mod gpu;
+pub mod icons;
 mod identity;
 mod processes;
 mod ram;
