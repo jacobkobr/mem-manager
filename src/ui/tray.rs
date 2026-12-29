@@ -148,83 +148,129 @@ impl Tray {
     }
 }
 
-// A pixel-aligned face stays readable even in a 16 px notification slot.
-// Each row is a five-bit mask. Narrow digits allow three figures at 100%.
-const DIGITS: [[u8; 7]; 10] = [
-    [14, 17, 17, 17, 17, 17, 14],
-    [4, 12, 4, 4, 4, 4, 14],
-    [14, 17, 1, 2, 4, 8, 31],
-    [30, 1, 1, 14, 1, 1, 30],
-    [2, 6, 10, 18, 31, 2, 2],
-    [31, 16, 16, 30, 1, 1, 30],
-    [14, 16, 16, 30, 17, 17, 14],
-    [31, 1, 2, 4, 8, 8, 8],
-    [14, 17, 17, 14, 17, 17, 14],
-    [14, 17, 17, 15, 1, 1, 14],
-];
+// Render once at high resolution, then sample the ink (not the font's line
+// spacing) so the digits can use nearly the entire notification slot.
+const WIDTH: usize = 192;
+const HEIGHT: usize = 96;
 
-// Narrow variants preserve the middle strokes at 100% and on large-RAM PCs.
-const NARROW: [[u8; 7]; 10] = [
-    [6, 9, 9, 9, 9, 9, 6],
-    [2, 6, 2, 2, 2, 2, 7],
-    [6, 9, 1, 2, 4, 8, 15],
-    [14, 1, 1, 6, 1, 1, 14],
-    [2, 6, 10, 10, 15, 2, 2],
-    [15, 8, 8, 14, 1, 1, 14],
-    [6, 8, 8, 14, 9, 9, 6],
-    [15, 1, 2, 2, 4, 4, 4],
-    [6, 9, 9, 6, 9, 9, 6],
-    [6, 9, 9, 7, 1, 1, 6],
-];
+fn render_mask(text: &str) -> Option<Vec<u32>> {
+    use windows::Win32::Foundation::COLORREF;
+    use windows::Win32::Graphics::Gdi::*;
+    use windows::core::w;
 
-pub(super) fn rgba(side: u32, number: &str) -> Vec<u8> {
+    let text: Vec<_> = text.encode_utf16().collect();
+    let info = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: WIDTH as i32,
+            biHeight: -(HEIGHT as i32),
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    // SAFETY: the DIB owns WIDTH * HEIGHT DWORDs. Flush GDI before
+    // reading them, then restore both selected objects before deletion.
+    unsafe {
+        let dc = CreateCompatibleDC(None);
+        if dc.is_invalid() {
+            return None;
+        }
+        let mut bits = std::ptr::null_mut();
+        let Ok(bitmap) = CreateDIBSection(Some(dc), &info, DIB_RGB_COLORS, &mut bits, None, 0) else {
+            let _ = DeleteDC(dc);
+            return None;
+        };
+        let font = CreateFontW(
+            -64,
+            0,
+            0,
+            0,
+            700,
+            0,
+            0,
+            0,
+            DEFAULT_CHARSET,
+            OUT_DEFAULT_PRECIS,
+            CLIP_DEFAULT_PRECIS,
+            NONANTIALIASED_QUALITY,
+            0,
+            w!("Segoe UI"),
+        );
+        let mut result = None;
+        if !font.is_invalid() {
+            let old_bitmap = SelectObject(dc, bitmap.into());
+            let old_font = SelectObject(dc, font.into());
+            bits.cast::<u32>().write_bytes(0, WIDTH * HEIGHT);
+            // Keep adjacent digits separated after downsampling.
+            SetTextCharacterExtra(dc, 3);
+            SetBkColor(dc, COLORREF(0));
+            SetTextColor(dc, COLORREF(0xffffff));
+            if TextOutW(dc, 0, 0, &text).as_bool() && GdiFlush().as_bool() {
+                result = Some(std::slice::from_raw_parts(bits.cast::<u32>(), WIDTH * HEIGHT).to_vec());
+            }
+            SelectObject(dc, old_font);
+            SelectObject(dc, old_bitmap);
+            let _ = DeleteObject(font.into());
+        }
+        let _ = DeleteObject(bitmap.into());
+        let _ = DeleteDC(dc);
+        result
+    }
+}
+
+pub(super) fn rgba(side: u32, number: &str) -> Option<Vec<u8>> {
+    let mask = render_mask(number)?;
+    let (mut left, mut right, mut top, mut bottom) = (WIDTH, 0, HEIGHT, 0);
+    for (i, &ink) in mask.iter().enumerate() {
+        if ink & 255 != 0 {
+            left = left.min(i % WIDTH);
+            right = right.max(i % WIDTH + 1);
+            top = top.min(i / WIDTH);
+            bottom = bottom.max(i / WIDTH + 1);
+        }
+    }
+    if right <= left || bottom <= top {
+        return None;
+    }
     let n = side as usize;
     let mut pixels = vec![0; n * n * 4];
     let radius = (n as f32 * 0.2).round() as usize;
+    // Two digits get 12 of the 16 rows at standard DPI. Leave extra
+    // space above and below three-digit values to keep their proportions.
+    let three = number.len() == 3 && !number.contains('.');
+    let h = if three { n * 10 / 16 } else { (n * 23 + 16) / 32 };
+    let w = ((right - left) * h / (bottom - top)).min(n - 2 * ((n + 7) / 16)).max(1);
+    let x0 = (n - w) / 2;
+    let y0 = (n - h) / 2;
     for y in 0..n {
         for x in 0..n {
             let dx = radius.saturating_sub(x.min(n - 1 - x));
             let dy = radius.saturating_sub(y.min(n - 1 - y));
-            if dx * dx + dy * dy <= radius * radius + radius {
-                let at = (y * n + x) * 4;
-                pixels[at..at + 4].copy_from_slice(&[9, 100, 115, 255]);
+            if dx * dx + dy * dy > radius * radius + radius {
+                continue;
             }
-        }
-    }
-    let gap = if number.len() == 2 { n / 8 } else { n / 16 };
-    let decimal = number.contains('.');
-    let digits = number.len() - usize::from(decimal);
-    let space = gap * (number.len() - 1) + if decimal { gap } else { 0 };
-    let width = ((n - 2 * (n / 16) - space) / digits).min(n * 3 / 8);
-    let height = n * 5 / 8;
-    let mut x = (n - (width * digits + space)) / 2;
-    let top = (n - height) / 2;
-    for ch in number.bytes() {
-        let dot = ch == b'.';
-        let w = if dot { gap } else { width };
-        for row in 0..height {
-            for col in 0..w {
-                let on = if dot {
-                    row >= height - 2 * gap
-                } else {
-                    let digit = (ch - b'0') as usize;
-                    let band = (row * 7 + 3) / height;
-                    if w == 4 {
-                        NARROW[digit][band] & (8 >> col) != 0
-                    } else {
-                        let bit = (col * 5 + 2) / w;
-                        DIGITS[digit][band] & (16 >> bit) != 0
+            let mut coverage = 0u32;
+            if (x0..x0 + w).contains(&x) && (y0..y0 + h).contains(&y) {
+                let ax = left + (x - x0) * (right - left) / w;
+                let bx = left + (x - x0 + 1) * (right - left) / w;
+                let ay = top + (y - y0) * (bottom - top) / h;
+                let by = top + (y - y0 + 1) * (bottom - top) / h;
+                for row in ay..by.max(ay + 1) {
+                    for col in ax..bx.max(ax + 1) {
+                        coverage += mask[row * WIDTH + col] & 255;
                     }
-                };
-                if on {
-                    let at = ((top + row) * n + x + col) * 4;
-                    pixels[at..at + 4].copy_from_slice(&[255; 4]);
                 }
+                coverage /= ((by - ay).max(1) * (bx - ax).max(1)) as u32;
             }
+            let mix = |base: u32| (base + (255 - base) * coverage / 255) as u8;
+            let at = (y * n + x) * 4;
+            pixels[at..at + 4].copy_from_slice(&[mix(5), mix(78), mix(93), 255]);
         }
-        x += w + gap;
     }
-    pixels
+    Some(pixels)
 }
 
 #[cfg(test)]
@@ -288,7 +334,7 @@ mod tests {
     fn numbers_fit_small_and_scaled_icons() {
         for side in [16, 20, 24, 28, 32, 40, 48, 64] {
             for value in ["0", "9", "11", "75", "99", "100", "256", "0.3", "9.9"] {
-                let image = rgba(side, value);
+                let image = rgba(side, value).unwrap();
                 assert_eq!(image.len(), (side * side * 4) as usize);
                 assert!(image.as_chunks::<4>().0.contains(&[255; 4]));
                 assert!(image.as_chunks::<4>().0.iter().any(|p| p[3] == 0));
