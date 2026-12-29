@@ -3,7 +3,7 @@
 //!
 //! Task Manager takes no add-ons, and nothing is put into it. The button is a small
 //! window of Headroom's own that is kept in a free spot of the title bar. It follows
-//! by looking where Task Manager is, on a timer. No hooks are used.
+//! Windows location events, with a timer for discovery and missed changes.
 
 use std::cell::{Cell, RefCell};
 use std::sync::{Arc, Mutex};
@@ -16,6 +16,7 @@ use windows::Win32::Graphics::Gdi::{
     CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, SelectObject,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows::Win32::UI::Controls::{TOOLTIPS_CLASSW, TTF_IDISHWND, TTF_SUBCLASS, TTM_ADDTOOLW, TTS_ALWAYSTIP, TTTOOLINFOW};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -143,6 +144,8 @@ struct Here {
     /// What the button looks like now: size, hovered and dark.
     drawn: Cell<Option<(i32, i32, bool, bool)>>,
     pace: Cell<u32>,
+    watch: Cell<Option<(HWND, u32, HWINEVENTHOOK)>>,
+    enabled: Cell<bool>,
 }
 
 thread_local! {
@@ -205,6 +208,8 @@ unsafe extern "system" fn on_shell(window: HWND, message: u32, wide: WPARAM, lon
                 _ => {}
             },
             WM_CLOSE => {
+                HERE.with(|h| h.enabled.set(false));
+                watch(None);
                 tray(NIM_DELETE);
                 let _ = DestroyWindow(HERE.with(|h| h.button.get()));
                 let _ = DestroyWindow(window);
@@ -229,9 +234,11 @@ unsafe fn apply(window: HWND) {
             });
             tell(Event::Shortcut(accepted));
         }
+        HERE.with(|h| h.enabled.set(wanted.button));
         if wanted.button {
             follow();
         } else {
+            watch(None);
             let _ = KillTimer(Some(window), 1);
             HERE.with(|h| h.pace.set(0));
             let _ = ShowWindow(HERE.with(|h| h.button.get()), SW_HIDE);
@@ -239,11 +246,58 @@ unsafe fn apply(window: HWND) {
     }
 }
 
+/// Only subscribe to Task Manager's window thread. Out-of-context callbacks
+/// run on the shell message loop, with no DLL loaded into the other process.
+unsafe fn watch(target: Option<HWND>) {
+    let next = target.and_then(|t| {
+        let tid = unsafe { GetWindowThreadProcessId(t, None) };
+        (tid != 0).then_some((t, tid))
+    });
+    HERE.with(|h| unsafe {
+        if h.watch.get().map(|(w, tid, _)| (w, tid)) == next {
+            return;
+        }
+        if let Some((_, _, old)) = h.watch.take() {
+            let _ = UnhookWinEvent(old);
+        }
+        if let Some((w, tid)) = next {
+            let event = EVENT_OBJECT_LOCATIONCHANGE;
+            let hook = SetWinEventHook(event, event, None, Some(moved), 0, tid, WINEVENT_OUTOFCONTEXT);
+            if !hook.is_invalid() {
+                h.watch.set(Some((w, tid, hook)));
+            }
+        }
+    });
+}
+
+unsafe extern "system" fn moved(
+    hook: HWINEVENTHOOK, _: u32, target: HWND, object: i32, child: i32, tid: u32, _: u32,
+) {
+    // Ignore accessibility changes inside the window and stale queued events.
+    if object != 0 || child != 0 || !HERE.with(|h| h.watch.get() == Some((target, tid, hook))) {
+        return;
+    }
+    // Just translate the existing button. The timer handles repainting, DPI
+    // and stacking, which needn't block each frame of an interactive drag.
+    unsafe {
+        let button = HERE.with(|h| h.button.get());
+        if IsWindowVisible(button).as_bool() && IsWindowVisible(target).as_bool()
+            && !IsIconic(target).as_bool() && let Some((x, y, _, _)) = spot(target)
+        {
+            let _ = SetWindowPos(button, None, x, y, 0, 0, SWP_NOACTIVATE | SWP_NOSIZE | SWP_NOZORDER);
+        }
+    }
+}
+
 /// Keeps the button beside Task Manager's window buttons.
 unsafe fn follow() {
+    if !HERE.with(|h| h.enabled.get()) {
+        return;
+    }
     unsafe {
         let (shell, button) = HERE.with(|h| (h.shell.get(), h.button.get()));
         let target = FindWindowW(TASK_MANAGER, None).ok().filter(|t| IsWindowVisible(*t).as_bool() && !IsIconic(*t).as_bool());
+        watch(target);
         let spot = target.and_then(|t| Some((t, spot(t)?)));
         let pace = match spot {
             None => {
@@ -464,6 +518,51 @@ unsafe fn menu(window: HWND) {
             OPEN => tell(Event::Show),
             QUIT => tell(Event::Quit),
             _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    #[ignore = "requires an interactive Windows desktop with DWM"]
+    fn location_events_move_button_without_timer() {
+        // Two off-screen windows. No timer or follow() runs during the test.
+        unsafe {
+            let make = |style, x| CreateWindowExW(
+                WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, w!("STATIC"), None, style,
+                x, -2000, 800, 500, None, None, None, None,
+            ).unwrap();
+            let target = make(WS_OVERLAPPEDWINDOW | WS_VISIBLE, -3000);
+            let button = make(WS_POPUP | WS_VISIBLE, -4000);
+            HERE.with(|h| h.button.set(button));
+            watch(Some(target));
+            assert!(HERE.with(|h| h.watch.get().is_some()));
+            for x in [-2700, -2500, -2900] {
+                let start = Instant::now();
+                SetWindowPos(target, None, x, -1900, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE).unwrap();
+                let mut msg = MSG::default();
+                let mut rect = RECT::default();
+                loop {
+                    while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+                        DispatchMessageW(&msg);
+                    }
+                    GetWindowRect(button, &mut rect).unwrap();
+                    if let Some((left, top, _, _)) = spot(target)
+                        && (left, top) == (rect.left, rect.top) {
+                        break;
+                    }
+                    assert!(start.elapsed() < Duration::from_secs(1), "missed movement");
+                    std::thread::yield_now();
+                }
+            }
+            watch(None);
+            assert!(HERE.with(|h| h.watch.get().is_none()));
+            DestroyWindow(button).unwrap();
+            DestroyWindow(target).unwrap();
         }
     }
 }
