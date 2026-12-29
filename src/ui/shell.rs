@@ -66,7 +66,7 @@ const QUIT: usize = 2;
 
 /// Milliseconds between looks at Task Manager: closed, open, and being dragged.
 const AWAY: u32 = 500;
-const NEAR: u32 = 100;
+const NEAR: u32 = 50;
 const DRAGGED: u32 = 10;
 
 /// Asks a running Headroom to show its window. False if there is none.
@@ -285,6 +285,11 @@ unsafe fn spot(target: HWND) -> Option<(i32, i32, i32, i32)> {
 /// below whatever covers it. The second value is true if it is there already.
 unsafe fn place_above(button: HWND, target: HWND) -> (Option<HWND>, bool) {
     let on_top = |w| unsafe { GetWindowLongPtrW(w, GWL_EXSTYLE) } as u32 & WS_EX_TOPMOST.0 != 0;
+    // Windows lets no background program put an ordinary window above the one in
+    // use, so there the button has to be always on top. Only for as long as that.
+    if unsafe { GetForegroundWindow() } == target {
+        return (Some(HWND_TOPMOST), on_top(button) && unsafe { IsWindowVisible(button) }.as_bool());
+    }
     let mut above = target;
     loop {
         above = match unsafe { GetWindow(above, GW_HWNDPREV) } {
