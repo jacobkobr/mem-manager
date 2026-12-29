@@ -1,0 +1,378 @@
+# Recorded on a Windows 11 PC. The game and discord_clips had closed by then, so
+# their lines and the totals use the values measured half an hour earlier.
+ram	33397133312	8581545984	30226251776	89231708160	981209088
+gpu	71612	NVIDIA GeForce RTX 3060 Ti	8413773824	16698566656	6552551424
+gpu	76525	AMD Radeon(TM) Graphics	509464576	16698566656	299008
+process	0	134429948767804543	0	System Idle Process						main		8192	8192	61440
+process	4	134429948767804543	0	System						main		12288	11264000	65536
+process	236	134429948665559724	4	Secure System						main		131366912	131366912	180224
+process	280	134429948665681618	4	Registry						main		30806016	67608576	31793152
+process	932	134429948767988552	4	smss.exe	C:\Windows\System32\smss.exe	Microsoft® Windows® Operating System	Windows Session Manager			main		102400	1654784	1212416
+process	1472	134429948871178834	1200	csrss.exe	C:\Windows\System32\csrss.exe	Microsoft® Windows® Operating System	Client Server Runtime Process			main		917504	6729728	2826240
+process	1648	134429948886778379	1200	wininit.exe	C:\Windows\System32\wininit.exe	Microsoft® Windows® Operating System	Windows Start-Up Application			main		385024	9035776	1777664
+process	1656	134429948886805265	1640	csrss.exe	C:\Windows\System32\csrss.exe	Microsoft® Windows® Operating System	Client Server Runtime Process			main		1130496	7725056	4214784
+process	1728	134429948888999662	1648	services.exe	C:\Windows\System32\services.exe	Microsoft® Windows® Operating System	Services and Controller app			main		3862528	19333120	7561216
+process	1756	134429948889267532	1640	winlogon.exe	C:\Windows\System32\winlogon.exe	Microsoft® Windows® Operating System	Windows Logon Application			main		540672	16007168	2781184
+process	1792	134429948889413237	1648	LsaIso.exe	C:\Windows\System32\LsaIso.exe	Microsoft® Windows® Operating System	Credential Guard & VBS Key Isolation			main		0	3547136	1163264
+process	1804	134429948889469261	1648	lsass.exe	C:\Windows\System32\lsass.exe	Microsoft® Windows® Operating System	Local Security Authority Process			main	CNG Key Isolation|Credential Manager|Security Accounts Manager	7675904	35901440	13611008
+process	1964	134429948891831344	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Background Tasks Infrastructure Service|DCOM Server Process Launcher|Plug and Play|Power|System Events Broker	7626752	37314560	11235328
+process	1996	134429948891989878	1756	fontdrvhost.exe	C:\Windows\System32\fontdrvhost.exe	Microsoft® Windows® Operating System	Usermode Font Driver Host			main		950272	8445952	4333568
+process	2004	134429948891989937	1648	fontdrvhost.exe	C:\Windows\System32\fontdrvhost.exe	Microsoft® Windows® Operating System	Usermode Font Driver Host			main		73728	4046848	1789952
+process	916	134429948892907298	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	RPC Endpoint Mapper|Remote Procedure Call (RPC)	8294400	20680704	10055680
+process	1644	134429948893079478	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Local Session Manager	1712128	11464704	3604480
+process	2056	134429948893889163	1756	dwm.exe	C:\Windows\System32\dwm.exe	Microsoft® Windows® Operating System	Desktop Window Manager			main		35090432	102350848	329986048
+process	2148	134429948895782740	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	State Repository Service	6860800	20070400	11898880
+process	2196	134429948901215301	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	AppX Deployment Service (AppXSVC)	3698688	25329664	11018240
+process	2376	134429948901858883	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	HV Host Service	540672	7036928	1413120
+process	2440	134429948902035010	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Bluetooth Audio Gateway Service	520192	11173888	2138112
+process	2448	134429948902035224	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	AVCTP service	962560	19832832	3559424
+process	2456	134429948902035484	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Bluetooth Support Service	2166784	17342464	4366336
+process	2460	134429948902035493	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	CoreMessaging	798720	7954432	1875968
+process	2656	134429948902158625	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Network Connection Broker	1036288	13467648	3493888
+process	2664	134429948902159364	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Time Broker	1093632	16195584	2146304
+process	2748	134429948902359689	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Human Interface Device Service	380928	7507968	1867776
+process	2808	134429948902433983	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Task Scheduler	4583424	17440768	7225344
+process	2860	134429948902480276	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Network Store Interface Service	2600960	9195520	8159232
+process	2988	134429948902574041	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Network List Service	3764224	21372928	7446528
+process	3028	134429948902628917	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	User Profile Service	524288	13901824	2691072
+process	2972	134429948902872905	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	User Manager	1544192	13705216	3170304
+process	3312	134429948903611386	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	DNS Client	1925120	11767808	4083712
+process	3340	134429948903729986	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Device Association Service	573440	14303232	3612672
+process	3504	134429948904427395	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	DHCP Client	1163264	10543104	2883584
+process	3588	134429948905144056	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Host Network Service	421888	15302656	4419584
+process	3596	134429948905144627	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	WinHTTP Web Proxy Auto-Discovery Service	1097728	10227712	2154496
+process	3684	134429948905609940	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Network Virtualization Service	397312	8994816	1675264
+process	3732	134429948905870918	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Base Filtering Engine|Windows Defender Firewall	4882432	21676032	30138368
+process	3800	134429948906401539	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Internet Connection Sharing (ICS)	294912	9195520	1835008
+process	3828	134429948906575878	1728	NVDisplay.Container.exe	C:\Windows\System32\DriverStore\FileRepository\nvmd.inf_amd64_ffd9a18b05442e28\Display.NvContainer\NVDisplay.Container.exe	NVIDIA Container	NVIDIA Container			main	NVIDIA Display Container LS	7200768	42254336	25595904
+process	3868	134429948906837601	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Windows Event Log	10346496	19947520	18563072
+process	3876	134429948906840168	1728	atiesrxx.exe	C:\Windows\System32\DriverStore\FileRepository\u0401611.inf_amd64_fdc4605155615ab7\B399690\atiesrxx.exe	AMD External Events	AMD External Events Service Module			main	AMD External Events Utility	147456	8445952	2027520
+process	3884	134429948906840772	1728	amdfendrsr.exe	C:\Windows\System32\DriverStore\FileRepository\amdfendr.inf_amd64_9089120be4c72627\amdfendrsr.exe	AMD Crash Defender Service	AMD Crash Defender Service			main	AMD Crash Defender Service	0	8753152	2605056
+process	3980	134429948907226988	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Cryptographic Services	2301952	23134208	5165056
+process	3040	134429948907815268	1728	WUDFHost.exe	C:\Windows\System32\WUDFHost.exe	Microsoft® Windows® Operating System	Windows Driver Foundation - User-mode Driver Framework Host Process			main		0	11333632	2797568
+process	4204	134429948909028974	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Display Policy Service	397312	9113600	1605632
+process	4388	134429948910160736	3828	NVDisplay.Container.exe	C:\Windows\System32\DriverStore\FileRepository\nvmd.inf_amd64_ffd9a18b05442e28\Display.NvContainer\NVDisplay.Container.exe	NVIDIA Container	NVIDIA Container			main		6127616	45645824	152477696
+process	4520	134429948911123552	3340	dasHost.exe	C:\Windows\System32\dasHost.exe	Microsoft® Windows® Operating System	Device Association Framework Provider Host			main		0	16609280	5574656
+process	4540	134429948911180307	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Phone Service	1212416	16900096	4632576
+process	4656	134429948912029920	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Windows Management Instrumentation	16326656	32350208	19795968
+process	4720	134429948912303585	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	COM+ Event System	1929216	11669504	3112960
+process	4840	134429948916246109	3340	dasHost.exe	C:\Windows\System32\dasHost.exe	Microsoft® Windows® Operating System	Device Association Framework Provider Host			main		0	10330112	1961984
+process	4928	134429948917080033	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Themes	503808	7827456	1597440
+process	4936	134429948917080047	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	SysMain	1945600	19697664	3739648
+process	4932	134429948917080035	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	System Event Notification Service	258048	11120640	2252800
+process	4952	134429948917090017	3876	atieclxx.exe	C:\Windows\System32\DriverStore\FileRepository\u0401611.inf_amd64_fdc4605155615ab7\B399690\atieclxx.exe	AMD External Events	AMD External Events Client Module			main		1507328	20430848	5455872
+process	5020	134429948917162944	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Windows Audio Endpoint Builder	1150976	12783616	3293184
+process	5028	134429948917163178	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Windows Font Cache Service	827392	10477568	2248704
+process	5076	134429948917251473	4	Memory Compression						main		1224409088	1224409088	3112960
+process	5116	134429948917449257	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Windows Audio	3244032	21131264	5955584
+process	4640	134429948917527282	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Text Input Management Service	544768	11022336	2043904
+process	5192	134429948917996716	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	SSDP Discovery	831488	10047488	2568192
+process	5516	134429948919682383	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Data Usage	561152	8482816	2052096
+process	5512	134429948919682376	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Windows Connection Manager	1335296	13467648	3497984
+process	5560	134429948919725548	1964	WmiPrvSE.exe	C:\Windows\System32\wbem\WmiPrvSE.exe	Microsoft® Windows® Operating System	WMI Provider Host			main		25714688	55435264	34000896
+process	5824	134429948920116165	5116	audiodg.exe	C:\Windows\System32\audiodg.exe	Microsoft® Windows® Operating System	Windows Audio Device Graph Isolation			main		7745536	29712384	11591680
+process	5884	134429948920528758	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Windows Image Acquisition (WIA)	2150400	18063360	4886528
+process	6164	134429948922125265	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	WLAN AutoConfig	2437120	23547904	7131136
+process	6224	134429948922233954	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Shell Hardware Detection	929792	17268736	2973696
+process	6268	134429948922366411	1728	spoolsv.exe	C:\Windows\System32\spoolsv.exe	Microsoft® Windows® Operating System	Spooler SubSystem App			main	Print Spooler	2871296	30531584	13217792
+process	6296	134429948923185843	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Server	1003520	12296192	2711552
+process	6360	134429948923297477	1728	nordvpn-service.exe	C:\Program Files\NordVPN\nordvpn-service.exe	nordvpn-service	nordvpn-service			main	nordvpn-service	67928064	240795648	111075328
+process	6440	134429948923624640	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Capability Access Manager Service	3547136	33439744	6377472
+process	6612	134429948924695783	6164	wlanext.exe	C:\Windows\System32\wlanext.exe	Microsoft® Windows® Operating System	Windows Wireless LAN 802.11 Extensibility Framework			main		0	7389184	1507328
+process	6772	134429948925140145	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Workstation	753664	10592256	2207744
+process	6780	134429948925263091	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Radio Management Service	856064	11386880	2764800
+process	6788	134429948927703382	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Diagnostic Policy Service	32137216	47202304	37085184
+process	6832	134429948927708508	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Connected User Experiences and Telemetry	10326016	41291776	24485888
+process	6940	134429948927713448	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	IP Helper	671744	14200832	3227648
+process	6980	134429948927716748	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Windows Push Notifications System Service	2170880	26406912	4997120
+process	7000	134429948927726938	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Secure Socket Tunneling Protocol Service	397312	9351168	1908736
+process	7004	134429948927729804	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Windows AI Components Host	434176	9916416	1802240
+process	7020	134429948927730723	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Distributed Link Tracking Client	118784	7127040	1409024
+process	7024	134429948927734715	1728	MigrationService.exe	C:\Program Files (x86)\Samsung\Samsung Magician\MigrationService\MigrationService.exe	Clonix Engine Service	MigrationService			main	CMigrationService	73728	13537280	5124096
+process	7056	134429948927743226	1728	armsvc.exe	C:\Program Files (x86)\Common Files\Adobe\ARM\1.0\armsvc.exe	Acrobat Update Service	Acrobat Update Service			main	Adobe Acrobat Update Service	0	7946240	1896448
+process	7220	134429948927755673	1728	GameInputRedistService.exe	C:\Program Files\Microsoft GameInput\x64\GameInputRedistService.exe	Microsoft® Windows® GameInput	GameInput			main	GameInput Redist Service	1425408	16179200	7245824
+process	7232	134429948927759774	1728	logi_lamparray_service.AMD64.exe	C:\Windows\System32\DriverStore\FileRepository\logi_lamparray_usb.inf_amd64_dc165490f32791ad\logi_lamparray_service.AMD64.exe	Logitech (R) LampArray Translation Service	LampArray Translation Service			main	Logitech LampArray Service	1007616	14061568	4988928
+process	7248	134429948927762834	1728	SamsungMagicianSVC.exe	C:\Program Files (x86)\Samsung\Samsung Magician\SamsungMagicianSVC.exe	Samsung Magician	SamsungMagicianSVC			main	SamsungMagicianSVC	184320	23191552	9674752
+process	7256	134429948927769866	1728	NordUpdateService.exe	C:\Program Files\NordUpdater\NordUpdateService.exe	UpdateService	NordSec Update Service			main	NordSec Update Service	19562496	61202432	73932800
+process	7264	134429948927773222	1728	AdobeUpdateService.exe	C:\Program Files (x86)\Common Files\Adobe\Adobe Desktop Common\ElevationManager\AdobeUpdateService.exe	Adobe Update Service	Creative Cloud Update Service			main	AdobeUpdateService	282624	9670656	2383872
+process	7284	134429948927779875	1728	HPPrintScanDoctorService.exe	C:\Program Files\HPPrintScanDoctor\HPPrintScanDoctorService.exe	HPPrintScanDoctor				main	HP Print Scan Doctor Service	1802240	22421504	5279744
+process	7300	134429948927789101	1728	nvcontainer.exe	C:\Program Files\NVIDIA Corporation\NvContainer\nvcontainer.exe	NVIDIA Container	NVIDIA Container			main	NVIDIA LocalSystem Container	4595712	38719488	12984320
+process	7308	134429948927798713	1728	RtkAudUService64.exe	C:\Windows\System32\DriverStore\FileRepository\realtekservice.inf_amd64_49e3c0efb244cb40\RtkAudUService64.exe	Realtek HD Audio Universal Service	Realtek HD Audio Universal Service			main	Realtek Audio Universal Service	1425408	16547840	5443584
+process	7316	134429948927802344	1728	XboxService.exe	C:\Program Files\XboxService\x64\XboxService.exe	Microsoft® Windows® GameInput	GameInput			main	XBOX Input Service	45056	11091968	3624960
+process	7324	134429948927804841	1728	MsMpEng.exe	C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\MsMpEng.exe	Microsoft® Windows® Operating System	Microsoft Defender Antimalware Service			main	Microsoft Defender Antivirus Service	319987712	510316544	519733248
+process	7416	134429948927826320	1728	MpDefenderCoreService.exe	C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\MpDefenderCoreService.exe	Microsoft® Windows® Operating System	Microsoft Defender Core Service			main	Microsoft Defender Core Service	3686400	24969216	12771328
+process	7432	134429948927834453	1728	wslservice.exe	C:\Program Files\WSL\wslservice.exe	Windows Subsystem for Linux	Windows Subsystem for Linux Service			main	WSL Service	925696	29814784	6533120
+process	7520	134429948927957725	1728	lghub_updater.exe	C:\Program Files\LGHUB\lghub_updater.exe	LGHUB Updater	LGHUB Updater			main	LGHUB Updater Service	1986560	26144768	35934208
+process	7552	134429948928038608	1728	OfficeClickToRun.exe	C:\Program Files\Common Files\microsoft shared\ClickToRun\OfficeClickToRun.exe	Microsoft 365 and Office	Microsoft Office Click-to-Run (SxS)			main	Microsoft Office Click-to-Run Service	2973696	43864064	34684928
+process	8048	134429948929419711	7416	DefenderAiPlatformHost.exe	C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderAiPlatformHost.exe	Microsoft Malware Protection	Microsoft Defender AI Platform			main		0	6479872	1273856
+process	8148	134429948929622983	1728	cowork-svc.exe	C:\Program Files\WindowsApps\Claude_20.3155.2.0_x64__pzs8sxrjxfjjc\app\resources\cowork-svc.exe					main	Claude	991232	14970880	17170432
+process	8068	134429948929935427	1728	gamingservicesnet.exe	C:\Program Files\WindowsApps\Microsoft.GamingServices_39.120.8001.0_x64__8wekyb3d8bbwe\gamingservicesnet.exe	Microsoft Gaming Install Services	GamingServices			main	Gaming Services	270336	12435456	13082624
+process	8032	134429948929935440	1728	gamingservices.exe	C:\Program Files\WindowsApps\Microsoft.GamingServices_39.120.8001.0_x64__8wekyb3d8bbwe\gamingservices.exe	Microsoft Gaming Install Services	GamingServices			main	Gaming Services	4792320	45617152	10412032
+process	8084	134429948930039058	1728	codex-windows-sandbox-service.exe	C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.14179.0_x64__2p2nqsd0c76g0\app\resources\codex-windows-sandbox-service.exe					main	ChatGPT	708608	37699584	3452928
+process	9220	134429948931582440	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Remote Access Connection Manager	860160	16289792	3899392
+process	9352	134429948932992410	1728	vmcompute.exe	C:\Windows\System32\vmcompute.exe	Microsoft® Windows® Operating System	Hyper-V Host Compute Service			main	Hyper-V Host Compute Service	569344	15589376	2899968
+process	9432	134429948933194718	1964	unsecapp.exe	C:\Windows\System32\wbem\unsecapp.exe	Microsoft® Windows® Operating System	Sink to receive asynchronous callbacks for WMI client application			main		667648	9363456	1638400
+process	9760	134429948933529740	6832	AggregatorHost.exe	C:\Windows\System32\AggregatorHost.exe	Microsoft® Windows® Operating System	Microsoft (R) Aggregator Host			main		2514944	16920576	4165632
+process	9828	134429948933812413	1964	WmiPrvSE.exe	C:\Windows\System32\wbem\WmiPrvSE.exe	Microsoft® Windows® Operating System	WMI Provider Host			main		2482176	14458880	4526080
+process	9856	134429948933889677	7300	nvcontainer.exe	C:\Program Files\NVIDIA Corporation\NvContainer\nvcontainer.exe	NVIDIA Container	NVIDIA Container			main		4096000	41635840	14004224
+process	10912	134429948940661558	1728	SearchIndexer.exe	C:\Windows\System32\SearchIndexer.exe	Windows® Search	Microsoft Windows Search Indexer			main	Windows Search	18386944	43986944	44732416
+process	10984	134429948940893297	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Device Install Service	356352	5935104	1036288
+process	11224	134429948944201723	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Storage Service	1347584	14848000	2834432
+process	10372	134429948944570891	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Microsoft Store Install Service	1683456	21393408	3903488
+process	11636	134429948949880341	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Display Enhancement Service	716800	12001280	3469312
+process	12048	134429948952158988	12040	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		159744	9027584	1658880
+process	2940	134429948960495494	1728	NisSrv.exe	C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\NisSrv.exe	Microsoft® Windows® Operating System	Microsoft Defender Network Inspection Service			main	Microsoft Defender Antivirus Network Inspection Service	2211840	13529088	5562368
+process	12812	134429948968839265	1728	dllhost.exe	C:\Windows\System32\dllhost.exe	Microsoft® Windows® Operating System	COM Surrogate			main	COM+ System Application	1306624	16707584	4440064
+process	12924	134429948970035996	1728	msdtc.exe	C:\Windows\System32\msdtc.exe	Microsoft® Windows® Operating System	Microsoft Distributed Transaction Coordinator Service			main	Distributed Transaction Coordinator	0	12242944	3809280
+process	10384	134429949037771943	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	TCP/IP NetBIOS Helper	315392	7163904	1400832
+process	4620	134429949037771957	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Function Discovery Provider Host	389120	9363456	1687552
+process	4624	134429949037772237	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Network Connected Devices Auto-Setup	454656	11321344	2338816
+process	13328	134429949037992905	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Function Discovery Resource Publication	487424	11948032	3072000
+process	13372	134429949038705936	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	IPsec Policy Agent	466944	9752576	2007040
+process	13812	134429949071268002	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Web Threat Defense Service	5337088	18067456	10461184
+process	13864	134429949071523642	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Application Information	1495040	17391616	3104768
+process	13988	134429949074705291	7220	GameInputRedistService.exe	C:\Program Files\Microsoft GameInput\x64\GameInputRedistService.exe	Microsoft® Windows® GameInput	GameInput			main		1040384	17690624	4042752
+process	14008	134429949074731310	7316	XboxService.exe	C:\Program Files\XboxService\x64\XboxService.exe	Microsoft® Windows® GameInput	GameInput			main		4177920	17289216	6885376
+process	14072	134429949074875638	7324	DefenderSessionHelper.exe	C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe	Microsoft® Windows® Operating System	Microsoft Defender Session Helper			main		241664	5701632	1179648
+process	14220	134429949075044269	2972	sihost.exe	C:\Windows\System32\sihost.exe	Microsoft® Windows® Operating System	Shell Infrastructure Host			main		4284416	51621888	8880128
+process	14280	134429949075149859	14008	GameInputRawInputProxy.exe	C:\Program Files\Microsoft GameInput\x64\GameInputRawInputProxy.exe					main		81920	5423104	974848
+process	14292	134429949075155586	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Bluetooth User Support Service_21b4af	581632	11108352	2252800
+process	14304	134429949075162559	7300	nvcontainer.exe	C:\Program Files\NVIDIA Corporation\NvContainer\nvcontainer.exe	NVIDIA Container	NVIDIA Container			main		28176384	77979648	44871680
+process	14312	134429949075175050	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Connected Devices Platform User Service_21b4af	3162112	30134272	10981376
+process	13520	134429949075277902	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Web Threat Defense User Service_21b4af	450560	11407360	2207744
+process	3280	134429949075388895	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Windows Push Notifications User Service_21b4af	5898240	44109824	11083776
+process	13108	134429949075528697	2808	taskhostw.exe	C:\Windows\System32\taskhostw.exe	Microsoft® Windows® Operating System	Host Process for Windows Tasks			main		2433024	21688320	7520256
+process	13788	134429949075681542	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Web Account Manager	2904064	26972160	4878336
+process	14784	134429949077250267	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Connected Devices Platform Service	2355200	25571328	5984256
+process	14976	134429949078050851	14892	explorer.exe	C:\Windows\explorer.exe	Microsoft® Windows® Operating System	Windows Explorer			main		83165184	308109312	311607296
+process	15064	134429949078661180	14220	ShellHost.exe	C:\Windows\System32\ShellHost.exe	Microsoft® Windows® Operating System	ShellHost			main		2367488	57659392	52383744
+process	15232	134429949079337010	14220	CrossDeviceResume.exe	C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe	Microsoft® Windows® Operating System		MicrosoftWindows.Client.CBS_cw5n1h2txyewy		main		1691648	48062464	53755904
+process	14748	134429949082969048	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Clipboard User Service_21b4af	3837952	44752896	10706944
+process	15760	134429949086630852	1964	SearchHost.exe	C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe	Microsoft® Windows® Operating System		MicrosoftWindows.Client.CBS_cw5n1h2txyewy		main		10539008	130621440	91688960
+process	15788	134429949086643458	1964	StartMenuExperienceHost.exe	C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe	Microsoft® Windows® Operating System	Windows Start Experience Host	Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy		main		48103424	175579136	123047936
+process	16000	134429949087395507	1964	WidgetBoard.exe	C:\Program Files\WindowsApps\MicrosoftWindows.Client.WebExperience_526.28801.60.0_x64__cw5n1h2txyewy\WidgetBoard.exe	Microsoft® Windows® Operating System		MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy		main		1466368	32161792	5435392
+process	16168	134429949088365420	1964	RuntimeBroker.exe	C:\Windows\System32\RuntimeBroker.exe	Microsoft® Windows® Operating System	Runtime Broker	MicrosoftWindows.Client.CBS_cw5n1h2txyewy		main		4694016	73936896	18345984
+process	16176	134429949088392471	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Udk User Service_21b4af	1724416	26890240	5476352
+process	16840	134429949090552474	1964	WidgetService.exe	C:\Program Files\WindowsApps\Microsoft.WidgetsPlatformRuntime_1.6.19.0_x64__8wekyb3d8bbwe\WidgetService\WidgetService.exe	Widgets Platform Runtime	WidgetService.exe	Microsoft.WidgetsPlatformRuntime_8wekyb3d8bbwe		main		937984	24780800	5586944
+process	17516	134429949094856380	15760	msedgewebview2.exe	C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe	Microsoft Edge WebView2	Microsoft Edge WebView2	MicrosoftWindows.Client.CBS_cw5n1h2txyewy		main		11317248	114167808	35938304
+process	17808	134429949095721617	17516	msedgewebview2.exe	C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe	Microsoft Edge WebView2	Microsoft Edge WebView2	MicrosoftWindows.Client.CBS_cw5n1h2txyewy		crash		405504	12222464	3223552
+process	18136	134429949099936009	1964	MicrosoftStartFeedProvider.exe	C:\Program Files\WindowsApps\Microsoft.StartExperiencesApp_1.398.10.0_x64__8wekyb3d8bbwe\MicrosoftStartFeedProvider\MicrosoftStartFeedProvider.exe	Microsoft\MicrosoftStartFeedProvider		Microsoft.StartExperiencesApp_8wekyb3d8bbwe		main		1404928	28688384	7557120
+process	18332	134429949100669957	17516	msedgewebview2.exe	C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe	Microsoft Edge WebView2	Microsoft Edge WebView2	MicrosoftWindows.Client.CBS_cw5n1h2txyewy		network		3461120	42024960	12996608
+process	18340	134429949100671569	17516	msedgewebview2.exe	C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe	Microsoft Edge WebView2	Microsoft Edge WebView2	MicrosoftWindows.Client.CBS_cw5n1h2txyewy		graphics		3854336	55775232	118112256
+process	18008	134429949101000982	17516	msedgewebview2.exe	C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe	Microsoft Edge WebView2	Microsoft Edge WebView2	MicrosoftWindows.Client.CBS_cw5n1h2txyewy		storage		1032192	19779584	7868416
+process	18484	134429949101532619	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Geolocation Service	577536	15904768	3477504
+process	18528	134429949101607610	17516	msedgewebview2.exe	C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe	Microsoft Edge WebView2	Microsoft Edge WebView2	MicrosoftWindows.Client.CBS_cw5n1h2txyewy		page		4956160	77393920	71868416
+process	13688	134429949186256613	1964	TextInputHost.exe	C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\TextInputHost.exe	Microsoft® Windows® Operating System		MicrosoftWindows.Client.CBS_cw5n1h2txyewy		main		11120640	131649536	139026432
+process	13956	134429949193557534	4640	ctfmon.exe	C:\Windows\System32\ctfmon.exe	Microsoft® Windows® Operating System	CTF Loader			main		3039232	33574912	6475776
+process	21540	134429949194762606	1964	backgroundTaskHost.exe	C:\Windows\System32\backgroundTaskHost.exe	Microsoft® Windows® Operating System	Background Task Host	Microsoft.WindowsStore_8wekyb3d8bbwe		main		10874880	46596096	32608256
+process	21624	134429949194863547	1964	ShellExperienceHost.exe	C:\Windows\SystemApps\ShellExperienceHost_cw5n1h2txyewy\ShellExperienceHost.exe	Microsoft® Windows® Operating System	Windows Shell Experience Host	Microsoft.Windows.ShellExperienceHost_cw5n1h2txyewy		main		53248	82247680	60166144
+process	20260	134429949202007229	14220	SpotifyLauncher.exe	C:\Program Files\WindowsApps\SpotifyAB.SpotifyMusic_1.314.3042.0_x64__zpdnekdrzrea0\SpotifyLauncher.exe	Spotify	Spotify Launcher	SpotifyAB.SpotifyMusic_zpdnekdrzrea0		main		3584000	40148992	13860864
+process	18112	134429949203958717	20260	crashpad_handler.exe	C:\Program Files\WindowsApps\SpotifyAB.SpotifyMusic_1.314.3042.0_x64__zpdnekdrzrea0\crashpad_handler.exe	Spotify	Spotify Crash Handler	SpotifyAB.SpotifyMusic_zpdnekdrzrea0		main		327680	7520256	1617920
+process	23112	134429949206690075	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Windows License Manager Service	421888	17199104	2392064
+process	23336	134429949213754959	1964	RuntimeBroker.exe	C:\Windows\System32\RuntimeBroker.exe	Microsoft® Windows® Operating System	Runtime Broker	Microsoft.WindowsStore_8wekyb3d8bbwe		main		1720320	34385920	6791168
+process	23388	134429949217960620	14976	SecurityHealthSystray.exe	C:\Windows\System32\SecurityHealthSystray.exe	Microsoft® Windows® Operating System	Windows Security notification icon			main		135168	12972032	2158592
+process	23420	134429949218146148	1728	SecurityHealthService.exe	C:\Windows\System32\SecurityHealthService.exe	Microsoft® Windows® Operating System	Windows Security Health Service			main	Windows Security Service	1978368	24666112	14024704
+process	23492	134429949222375241	14976	RtkAudUService64.exe	C:\Windows\System32\DriverStore\FileRepository\realtekservice.inf_amd64_49e3c0efb244cb40\RtkAudUService64.exe	Realtek HD Audio Universal Service	Realtek HD Audio Universal Service			main		1191936	16904192	4251648
+process	19520	134429949239976051	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Program Compatibility Assistant Service	14413824	41926656	17588224
+process	22612	134429949242701440	19832	Discord.exe	C:\Users\User\AppData\Local\Discord\app-1.0.9275\Discord.exe	Discord	Discord			main		43184128	151195648	100376576
+process	22688	134429949255196583	22612	Discord.exe	C:\Users\User\AppData\Local\Discord\app-1.0.9275\Discord.exe	Discord	Discord			crash		327680	33742848	9412608
+process	9984	134429949256163580	22612	Discord.exe	C:\Users\User\AppData\Local\Discord\app-1.0.9275\Discord.exe	Discord	Discord			graphics		89513984	195670016	434663424
+process	18708	134429949256274029	22612	Discord.exe	C:\Users\User\AppData\Local\Discord\app-1.0.9275\Discord.exe	Discord	Discord			network		9506816	62570496	20918272
+process	23920	134429949261230110	14976	WindowsTerminal.exe	C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3551.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe	Windows Terminal	Windows Terminal Host	Microsoft.WindowsTerminal_8wekyb3d8bbwe		main		22573056	104353792	95903744
+process	24384	134429949265400782	23920	OpenConsole.exe	C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3551.0_x64__8wekyb3d8bbwe\OpenConsole.exe	Windows Terminal	Console Window and PTY Host (Open Source)	Microsoft.WindowsTerminal_8wekyb3d8bbwe		main		598016	11108352	2506752
+process	24392	134429949265553197	23920	powershell.exe	C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe	Microsoft® Windows® Operating System	Windows PowerShell 5.1			main		1257472	55414784	67067904
+process	24868	134429949272615129	22612	Discord.exe	C:\Users\User\AppData\Local\Discord\app-1.0.9275\Discord.exe	Discord	Discord			page		433078272	631955456	661422080
+process	25452	134429949281437781	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Diagnostic System Host	802816	9138176	1966080
+process	24724	134429949283749947	2808	SamsungMagician.exe	C:\Program Files (x86)\Samsung\Samsung Magician\SamsungMagician.exe	Samsung Magician	SamsungMagician			main		6516736	20553728	40628224
+process	13052	134429949283995471	22612	Discord.exe	C:\Users\User\AppData\Local\Discord\app-1.0.9275\Discord.exe	Discord	Discord			sound		1978368	99291136	10608640
+process	25536	134429949301287187	24724	SamsungMagician.exe	C:\Program Files (x86)\Samsung\Samsung Magician\SamsungMagician.exe	Samsung Magician	SamsungMagician			graphics		1527808	6832128	27860992
+process	25644	134429949302639691	24724	SamsungMagician.exe	C:\Program Files (x86)\Samsung\Samsung Magician\SamsungMagician.exe	Samsung Magician	SamsungMagician			network		1937408	5922816	15671296
+process	27512	134429949323736628	24724	SamsungMagician.exe	C:\Program Files (x86)\Samsung\Samsung Magician\SamsungMagician.exe	Samsung Magician	SamsungMagician			page		7921664	18055168	48984064
+process	28136	134429949354772870	14976	lghub_system_tray.exe	C:\Program Files\LGHUB\system_tray\lghub_system_tray.exe	G HUB	G HUB			main		8642560	76980224	84172800
+process	26652	134429949357080861	28136	lghub_agent.exe	C:\Program Files\LGHUB\lghub_agent.exe	LGHUB Agent	LGHUB Agent			main		18604032	82063360	246804480
+process	28068	134429949366067154	14976	StreamDeck.exe	C:\Program Files\Elgato\StreamDeck\StreamDeck.exe	Stream Deck	Stream Deck			main		40886272	170295296	345878528
+process	26396	134429949371736377	28068	crashpad_handler.exe	C:\Program Files\Elgato\StreamDeck\crashpad_handler.exe	Sentry Native SDK	Crashpad Handler			main		274432	7696384	1650688
+process	28264	134429949372474577	1964	unsecapp.exe	C:\Windows\System32\wbem\unsecapp.exe	Microsoft® Windows® Operating System	Sink to receive asynchronous callbacks for WMI client application			main		1376256	11952128	2670592
+process	24952	134429949377210827	23920	OpenConsole.exe	C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3551.0_x64__8wekyb3d8bbwe\OpenConsole.exe	Windows Terminal	Console Window and PTY Host (Open Source)	Microsoft.WindowsTerminal_8wekyb3d8bbwe		main		720896	11255808	2543616
+process	25056	134429949377258626	23920	powershell.exe	C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe	Microsoft® Windows® Operating System	Windows PowerShell 5.1			main		12824576	67018752	67145728
+process	28044	134429949399668138	1964	unsecapp.exe	C:\Windows\System32\wbem\unsecapp.exe	Microsoft® Windows® Operating System	Sink to receive asynchronous callbacks for WMI client application			main		1269760	11857920	2891776
+process	28180	134429949400535559	28068	node.exe	C:\Users\User\AppData\Roaming\Elgato\StreamDeck\NodeJS\20.20.2\node.exe	Node.js	Node.js JavaScript Runtime			main		20496384	46039040	29282304
+process	27984	134429949403950856	28180	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		69632	6688768	1236992
+process	28184	134429949413698875	28068	QtWebEngineProcess.exe	C:\Program Files\Elgato\StreamDeck\QtWebEngineProcess.exe	Qt6	QtWebEngine internal process			page		265207808	323022848	508764160
+process	25208	134429949418990073	1964	RuntimeBroker.exe	C:\Windows\System32\RuntimeBroker.exe	Microsoft® Windows® Operating System	Runtime Broker	Microsoft.Windows.ShellExperienceHost_cw5n1h2txyewy		main		974848	26546176	3670016
+process	28768	134429949441669549	28068	ESDDiscord.exe	C:\Users\User\AppData\Roaming\Elgato\StreamDeck\Plugins\com.elgato.discord.sdPlugin\ESDDiscord.exe	ESDDiscord	Discord Plugin for Stream Deck			main		278528	10493952	13086720
+process	28796	134429949441807742	28068	QtWebEngineProcess.exe	C:\Program Files\Elgato\StreamDeck\QtWebEngineProcess.exe	Qt6	QtWebEngine internal process			page		757760	52191232	20750336
+process	28804	134429949441856066	28768	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		20480	6488064	1220608
+process	28900	134429949454803035	28068	node.exe	C:\Users\User\AppData\Roaming\Elgato\StreamDeck\NodeJS\24.22.1\node.exe	Node.js	Node.js JavaScript Runtime			main		10461184	63201280	71753728
+process	28908	134429949457816925	28068	com.nicollasr.streamdeckvsc.exe	C:\Users\User\AppData\Roaming\Elgato\StreamDeck\Plugins\com.nicollasr.streamdeckvsc.sdPlugin\com.nicollasr.streamdeckvsc.exe	StreamDeckVSC	StreamDeckVSC			main		6500352	33943552	25247744
+process	28916	134429949457985427	28908	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		110592	6578176	1208320
+process	28952	134429949458273870	28900	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		65536	6692864	1236992
+process	28960	134429949458299745	28068	QtWebEngineProcess.exe	C:\Program Files\Elgato\StreamDeck\QtWebEngineProcess.exe	Qt6	QtWebEngine internal process			page		38699008	94265344	63016960
+process	29300	134429949459844987	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Now Playing Session Manager Service_21b4af	835584	17018880	2355200
+process	26420	134429949498725088	14976	Unity Hub.exe	C:\Program Files\Unity Hub\Unity Hub.exe	Unity Hub	The Official Unity Hub			main		30121984	130031616	159150080
+process	2204	134429949510689174	26420	Unity Hub.exe	C:\Program Files\Unity Hub\Unity Hub.exe	Unity Hub	The Official Unity Hub			crash		253952	41185280	9687040
+process	3612	134429949511784799	26420	Unity Hub.exe	C:\Program Files\Unity Hub\Unity Hub.exe	Unity Hub	The Official Unity Hub			graphics		6258688	104714240	128782336
+process	3744	134429949511822398	26420	Unity Hub.exe	C:\Program Files\Unity Hub\Unity Hub.exe	Unity Hub	The Official Unity Hub			network		2985984	60157952	13430784
+process	29780	134429949513670698	26420	Unity Hub.exe	C:\Program Files\Unity Hub\Unity Hub.exe	Unity Hub	The Official Unity Hub			page		17891328	98201600	76181504
+process	30424	134429949519890015	26420	Unity.Licensing.Client.exe	C:\Program Files\Unity Hub\UnityLicensingClient_V1\Unity.Licensing.Client.exe	Unity Licensing	Unity.Licensing.Client			main		21741568	94412800	36020224
+process	29568	134429949528734829	30652	blender.exe	C:\Program Files\Blender Foundation\Blender 5.2\blender.exe	Blender	Blender			main		5423104	122232832	1101094912
+process	29652	134429949531598308	29568	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		151552	9138176	1761280
+process	13300	134429949550922908	14976	ElgatoAudioControlServerWatcher.exe	C:\Program Files\Elgato\Volume Controller\ElgatoAudioControlServerWatcher.exe					main		339968	8609792	1552384
+process	7172	134429949555303206	26420	unity.exe	C:\Program Files\Unity Hub\resources\unity.exe	unity	unity			main		2187264	18558976	18415616
+process	7484	134429949556131732	7172	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		20480	6488064	1220608
+process	31176	134429949576409536	13300	ElgatoAudioControlServer.exe	C:\Program Files\Elgato\Volume Controller\ElgatoAudioControlServer.exe	ElgatoAudioControlServer	ElgatoAudioControlServer			main		2662400	24506368	5107712
+process	31892	134429949584396808	14976	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			main		167972864	363737088	329355264
+process	31920	134429949587131543	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			crash		811008	9543680	2879488
+process	32192	134429949590615957	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			graphics		73760768	156196864	401260544
+process	32204	134429949590664986	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			network		20684800	67186688	32301056
+process	32220	134429949591103917	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			storage		3301376	20340736	10383360
+process	32456	134429949592568948	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			extension		5361664	47542272	27561984
+process	32480	134429949592638527	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			extension		41598976	87371776	93794304
+process	21828	134429949593300456	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			helper		1359872	16826368	8290304
+process	32012	134429949593901890	31892	cmd.exe	C:\Windows\System32\cmd.exe	Microsoft® Windows® Operating System	Windows Command Processor			main		28672	11001856	4341760
+process	32436	134429949594095596	32012	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		180224	9138176	1679360
+process	32040	134429949595045195	32012	extension-host.exe	C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.14179.0_x64__2p2nqsd0c76g0\app\resources\plugins\openai-bundled\plugins\chrome\extension-host\windows\x64\extension-host.exe			OpenAI.Codex_2p2nqsd0c76g0		main		303104	7417856	1544192
+process	34004	134429949631220359	24392	claude.exe	C:\Users\User\AppData\Roaming\npm\node_modules\@anthropic-ai\claude-code\bin\claude.exe	Claude Code	Claude Code			main		105832448	225972224	305418240
+process	31508	134429949660426150	14976	ms-teams.exe	C:\Program Files\WindowsApps\MSTeams_26334.1703.5459.7547_x64__8wekyb3d8bbwe\ms-teams.exe	Microsoft Teams	Microsoft Teams	MSTeams_8wekyb3d8bbwe		main		10051584	28684288	56786944
+process	31052	134429949664382448	31508	msedgewebview2.exe	C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe	Microsoft Edge WebView2	Microsoft Edge WebView2	MSTeams_8wekyb3d8bbwe		main		10813440	27541504	39514112
+process	4256	134429949664839426	31052	msedgewebview2.exe	C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe	Microsoft Edge WebView2	Microsoft Edge WebView2	MSTeams_8wekyb3d8bbwe		crash		503808	12673024	3141632
+process	23748	134429949665623878	31052	msedgewebview2.exe	C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe	Microsoft Edge WebView2	Microsoft Edge WebView2	MSTeams_8wekyb3d8bbwe		graphics		2686976	5566464	66703360
+process	30644	134429949665652627	31052	msedgewebview2.exe	C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe	Microsoft Edge WebView2	Microsoft Edge WebView2	MSTeams_8wekyb3d8bbwe		network		3923968	16707584	13324288
+process	7996	134429949665822809	1964	RuntimeBroker.exe	C:\Windows\System32\RuntimeBroker.exe	Microsoft® Windows® Operating System	Runtime Broker	MSTeams_8wekyb3d8bbwe		main		299008	10526720	1695744
+process	31244	134429949666209535	31052	msedgewebview2.exe	C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe	Microsoft Edge WebView2	Microsoft Edge WebView2	MSTeams_8wekyb3d8bbwe		storage		811008	1212416	8007680
+process	8000	134429949666868204	31052	msedgewebview2.exe	C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe	Microsoft Edge WebView2	Microsoft Edge WebView2	MSTeams_8wekyb3d8bbwe		page		36216832	55758848	219987968
+process	35644	134429949700005270	34004	uvx.exe	C:\Users\User\uvx.exe					main		36864	4894720	798720
+process	35680	134429949700084864	35644	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		24576	6504448	1208320
+process	35720	134429949700220522	35644	uv.exe	C:\Users\User\uv.exe					main		45056	13844480	70819840
+process	34928	134429949701134519	35720	mcp-for-blender.exe	C:\Users\User\AppData\Local\uv\cache\archive-v0\S5WU8owmiNxN7w3-\Scripts\mcp-for-blender.exe					main		49152	4804608	851968
+process	35676	134429949701359372	34928	python.exe	C:\Users\User\AppData\Local\uv\cache\archive-v0\S5WU8owmiNxN7w3-\Scripts\python.exe	Python	Python			main		24576	3866624	815104
+process	35504	134429949701589538	35676	python.exe	C:\Users\User\AppData\Roaming\uv\python\cpython-3.13.18-windows-x86_64-none\python.exe	Python	Python			main		258048	23494656	49815552
+process	17068	134429949762153055	14976	browser_assistant.exe	C:\Users\User\AppData\Local\Programs\Opera\assistant\browser_assistant.exe	Opera Browser Assistant	Opera Browser Assistant			main		2957312	32677888	6340608
+process	35008	134429949767259199	17068	browser_assistant.exe	C:\Users\User\AppData\Local\Programs\Opera\assistant\browser_assistant.exe	Opera Browser Assistant	Opera Browser Assistant			crash		278528	11456512	3133440
+process	36036	134429949777460877	14220	AppleMobileDeviceLauncher.exe	C:\Program Files\WindowsApps\AppleInc.AppleDevices_1.1795.14600.0_x64__nzyj5cx40ttqa\AppleMobileDeviceLauncher.exe	AppleMobileDeviceLauncher	AppleMobileDeviceLauncher	AppleInc.AppleDevices_nzyj5cx40ttqa		main		909312	11317248	2342912
+process	36384	134429949787263718	14976	copilotapp.exe	C:\Program Files (x86)\Microsoft\Copilot\Application\copilotapp.exe	Copilot	Copilot			main		18550784	54468608	55496704
+process	36420	134429949788141727	36384	copilotapp.exe	C:\Program Files (x86)\Microsoft\Copilot\Application\copilotapp.exe	Copilot	Copilot			crash		532480	12345344	3190784
+process	36616	134429949788819628	36384	copilotapp.exe	C:\Program Files (x86)\Microsoft\Copilot\Application\copilotapp.exe	Copilot	Copilot			graphics		4112384	13066240	133533696
+process	36624	134429949788840501	36384	copilotapp.exe	C:\Program Files (x86)\Microsoft\Copilot\Application\copilotapp.exe	Copilot	Copilot			network		4546560	21626880	14233600
+process	36648	134429949789041021	36384	copilotapp.exe	C:\Program Files (x86)\Microsoft\Copilot\Application\copilotapp.exe	Copilot	Copilot			storage		1622016	5812224	8056832
+process	36756	134429949789252379	36384	copilotapp.exe	C:\Program Files (x86)\Microsoft\Copilot\Application\copilotapp.exe	Copilot	Copilot			page		3403776	5787648	160952320
+process	36768	134429949789320908	36384	copilotapp.exe	C:\Program Files (x86)\Microsoft\Copilot\Application\copilotapp.exe	Copilot	Copilot			page		1302528	2768896	35872768
+process	37084	134429949792851435	36384	copilotapp.exe	C:\Program Files (x86)\Microsoft\Copilot\Application\copilotapp.exe	Copilot	Copilot			page		1888256	6209536	15925248
+process	37160	134429949793188193	36384	copilotapphost.exe	C:\Program Files (x86)\Microsoft\Copilot\Application\undocked_copilot\copilotapphost.exe	Copilot	copilotapphost	Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe		main		11898880	124080128	137277440
+process	37812	134429949804085012	14220	ChatGPT.exe	C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.14179.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe	Codex	Codex	OpenAI.Codex_2p2nqsd0c76g0		main		71290880	216887296	282628096
+process	37840	134429949805079028	37812	ChatGPT.exe	C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.14179.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe	Codex	Codex	OpenAI.Codex_2p2nqsd0c76g0		crash		167936	8613888	2514944
+process	36352	134429949808284675	36036	AppleMobileDeviceProcess.exe	C:\Program Files\WindowsApps\AppleInc.AppleDevices_1.1795.14600.0_x64__nzyj5cx40ttqa\AppleMobileDeviceProcess.exe			AppleInc.AppleDevices_nzyj5cx40ttqa		main		1523712	16580608	3784704
+process	37452	134429949808608347	36384	copilotapp.exe	C:\Program Files (x86)\Microsoft\Copilot\Application\copilotapp.exe	Copilot	Copilot			extension		2772992	13557760	30380032
+process	22448	134429949810477229	37812	ChatGPT.exe	C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.14179.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe	Codex	Codex	OpenAI.Codex_2p2nqsd0c76g0		graphics		4808704	63832064	197255168
+process	22460	134429949810600716	37812	ChatGPT.exe	C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.14179.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe	Codex	Codex	OpenAI.Codex_2p2nqsd0c76g0		network		7049216	45744128	16703488
+process	23200	134429949811044576	37812	ChatGPT.exe	C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.14179.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe	Codex	Codex	OpenAI.Codex_2p2nqsd0c76g0		storage		1130496	19869696	19603456
+process	38516	134429949831339776	37812	ChatGPT.exe	C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.14179.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe	Codex	Codex	OpenAI.Codex_2p2nqsd0c76g0		helper		13053952	72220672	86007808
+process	38624	134429949831798682	37812	ChatGPT.exe	C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.14179.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe	Codex	Codex	OpenAI.Codex_2p2nqsd0c76g0		page		172924928	260792320	343240704
+process	29520	134429949834547765	38516	codex.exe	C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.14179.0_x64__2p2nqsd0c76g0\app\resources\codex.exe			OpenAI.Codex_2p2nqsd0c76g0		main		19779584	86274048	68575232
+process	23360	134429949839364027	29520	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		86016	6569984	1257472
+process	36144	134429949860460595	37812	ChatGPT.exe	C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.14179.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe	Codex	Codex	OpenAI.Codex_2p2nqsd0c76g0		helper		6262784	60293120	69345280
+process	39420	134429949870316058	37812	codex.exe	C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.14179.0_x64__2p2nqsd0c76g0\app\resources\codex.exe			OpenAI.Codex_2p2nqsd0c76g0		main		2854912	66510848	7643136
+process	39488	134429949870400548	39420	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		81920	6565888	1228800
+process	40348	134429949872525898	37812	codex-computer-use-swift.exe	C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.14179.0_x64__2p2nqsd0c76g0\app\resources\cua_node\bin\node_modules\@oai\sky\bin\windows\swift\x64\codex-computer-use-swift.exe			OpenAI.Codex_2p2nqsd0c76g0		main		770048	41508864	59797504
+process	40672	134429949876096768	40348	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		16384	6500352	1232896
+process	41412	134429949888334451	37812	node.exe	C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1221-1159-0_26.1221.1159.0_x64__3k8sg7r9htsxt\dependencies\node\bin\node.exe	Node.js	Node.js JavaScript Runtime			main		1150976	27361280	56549376
+process	39656	134429949892741835	41412	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		16384	6656000	1191936
+process	42652	134429949942375721	37812	ChatGPT.exe	C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.14179.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe	Codex	Codex	OpenAI.Codex_2p2nqsd0c76g0		page		1175552	47067136	18792448
+process	43108	134429949945660609	37812	ChatGPT.exe	C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.14179.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe	Codex	Codex	OpenAI.Codex_2p2nqsd0c76g0		page		2473984	28913664	18714624
+process	13884	134429950096970767	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Quality Windows Audio Video Experience	675840	9269248	2555904
+process	35712	134429950153087173	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Delivery Optimization	2977792	26759168	6746112
+process	40748	134429950156141717	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Inventory and Compatibility Appraisal service	8032256	31899648	12500992
+process	4588	134429950160884154	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Update Orchestrator Service	1187840	16015360	3805184
+process	29340	134429950163829633	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Windows Time	696320	11169792	2088960
+process	43724	134429950165523170	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Windows Health and Optimized Experiences	6270976	21508096	10420224
+process	28832	134429950167187858	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Security Center	1032192	13344768	3555328
+process	14480	134429950442771221	1964	dllhost.exe	C:\Windows\System32\dllhost.exe	Microsoft® Windows® Operating System	COM Surrogate			main		565248	14807040	4317184
+process	20920	134429950994926402	1964	AcrobatNotificationClient.exe	C:\Program Files\WindowsApps\AcrobatNotificationClient_1.0.4.0_x86__e1rzdqpraam7r\AcrobatNotificationClient.exe			AcrobatNotificationClient_e1rzdqpraam7r		main		61440	8716288	26939392
+process	8416	134429950994972793	1964	AdobeNotificationClient.exe	C:\Program Files\Common Files\Adobe\Adobe OS Extension\AdobeNotificationClient.exe	Adobe Notification Client	Adobe Notification Client	AdobeNotificationClient_enpm4xejd91yc		main		53248	3407872	55803904
+process	17448	134429950997122363	1964	RuntimeBroker.exe	C:\Windows\System32\RuntimeBroker.exe	Microsoft® Windows® Operating System	Runtime Broker	AdobeNotificationClient_enpm4xejd91yc		main		679936	18964480	3145728
+process	14544	134429950998482946	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Secondary Logon	311296	7352320	1216512
+process	13716	134429951002752157	1964	RuntimeBroker.exe	C:\Windows\System32\RuntimeBroker.exe	Microsoft® Windows® Operating System	Runtime Broker	AcrobatNotificationClient_e1rzdqpraam7r		main		1658880	25444352	3305472
+process	19604	134429955084684572	1964	AppActions.exe	C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\AppActions.exe	Microsoft® Windows® Operating System	AppActions	MicrosoftWindows.Client.CBS_cw5n1h2txyewy		main		3633152	43839488	17899520
+process	11476	134429955225921364	1964	UserOOBEBroker.exe	C:\Windows\System32\oobe\UserOOBEBroker.exe	Microsoft® Windows® Operating System	User OOBE Broker			main		786432	11776000	2064384
+process	40256	134429956284775626	9396	AdobeCollabSync.exe	C:\Program Files\Adobe\Acrobat DC\Acrobat\AdobeCollabSync.exe	Acrobat Collaboration Synchronizer	Acrobat Collaboration Synchronizer 26.3			main		266240	757760	8069120
+process	40216	134429956286325297	40256	AdobeCollabSync.exe	C:\Program Files\Adobe\Acrobat DC\Acrobat\AdobeCollabSync.exe	Acrobat Collaboration Synchronizer	Acrobat Collaboration Synchronizer 26.3			helper		9129984	14299136	26603520
+process	33140	134429956287490307	40256	acrotray.exe	C:\Program Files\Adobe\Acrobat DC\Acrobat\acrotray.exe	AcroTray - Adobe Acrobat Distiller helper application.	Acrobat Licensing Service			main		278528	2572288	6483968
+process	37260	134429964535146045	14976	steam.exe	C:\Program Files (x86)\Steam\steam.exe	Steam	Steam			main		30371840	118071296	143126528
+process	14808	134429964540056661	37260	steamwebhelper.exe	C:\Program Files (x86)\Steam\bin\cef\cef.win64\steamwebhelper.exe	Steam Client WebHelper	Steam Client WebHelper			main		48386048	193589248	145825792
+process	39860	134429964542793948	14808	steamwebhelper.exe	C:\Program Files (x86)\Steam\bin\cef\cef.win64\steamwebhelper.exe	Steam Client WebHelper	Steam Client WebHelper			crash		1163264	14692352	31244288
+process	13732	134429964543089879	1728	SteamService.exe	C:\Program Files (x86)\Common Files\Steam\SteamService.exe	Steam Client Service	Steam Client Service			main	Steam Client Service	1937408	15708160	11595776
+process	7368	134429964545368733	14808	steamwebhelper.exe	C:\Program Files (x86)\Steam\bin\cef\cef.win64\steamwebhelper.exe	Steam Client WebHelper	Steam Client WebHelper			graphics		97411072	189452288	393170944
+process	15008	134429964545665271	14808	steamwebhelper.exe	C:\Program Files (x86)\Steam\bin\cef\cef.win64\steamwebhelper.exe	Steam Client WebHelper	Steam Client WebHelper			network		13791232	44617728	64544768
+process	43208	134429964545803884	14808	steamwebhelper.exe	C:\Program Files (x86)\Steam\bin\cef\cef.win64\steamwebhelper.exe	Steam Client WebHelper	Steam Client WebHelper			storage		3645440	22056960	45154304
+process	38968	134429964547004623	14808	steamwebhelper.exe	C:\Program Files (x86)\Steam\bin\cef\cef.win64\steamwebhelper.exe	Steam Client WebHelper	Steam Client WebHelper			page		325300224	420777984	505171968
+process	2392	134429964559792925	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Xbox Live Auth Manager	2105344	23216128	4702208
+process	300	134429965172974125	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			page		67059712	167329792	91435008
+process	25392	134429966059739276	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			extension		5206016	46612480	26075136
+process	46336	134429966294894934	14808	steamwebhelper.exe	C:\Program Files (x86)\Steam\bin\cef\cef.win64\steamwebhelper.exe	Steam Client WebHelper	Steam Client WebHelper			page		6225920	49545216	66846720
+process	46568	134429966643570146	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	GraphicsPerfSvc	5689344	23535616	17526784
+process	40280	134429966913990010	1964	XboxPcAppFT.exe	C:\Program Files\WindowsApps\Microsoft.GamingApp_2701.1001.48.0_x64__8wekyb3d8bbwe\XboxPcAppFT.exe	Xbox App	Xbox App	Microsoft.GamingApp_8wekyb3d8bbwe		main		3612672	50434048	9134080
+process	24340	134429966950433768	2808	taskhostw.exe	C:\Windows\System32\taskhostw.exe	Microsoft® Windows® Operating System	Host Process for Windows Tasks			main		2252800	22351872	6447104
+process	46620	134429967023491116	14808	steamwebhelper.exe	C:\Program Files (x86)\Steam\bin\cef\cef.win64\steamwebhelper.exe	Steam Client WebHelper	Steam Client WebHelper			sound		2535424	25845760	43003904
+process	25908	134429973715389836	34004	bash.exe	C:\Program Files\Git\bin\bash.exe	Git	Git for Windows			main		847872	7397376	1486848
+process	26088	134429973715524797	25908	bash.exe	C:\Program Files\Git\usr\bin\bash.exe					main		3051520	12664832	7249920
+process	26100	134429973715630665	26088	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		843776	8052736	1228800
+process	26060	134429973716174215	26088	bash.exe	C:\Program Files\Git\usr\bin\bash.exe					main		2560000	9904128	6836224
+process	41868	134429973716370389	26060	powershell.exe	C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe	Microsoft® Windows® Operating System	Windows PowerShell 5.1			main		50012160	104910848	85340160
+process	33784	134429977391935661	25056	claude.exe	C:\Users\User\AppData\Roaming\npm\node_modules\@anthropic-ai\claude-code\bin\claude.exe	Claude Code	Claude Code			main		95920128	219185152	236343296
+process	43912	134429977397722868	33784	claude.exe	C:\Users\User\AppData\Roaming\npm\node_modules\@anthropic-ai\claude-code\bin\claude.exe	Claude Code	Claude Code			main		1269760	118169600	19542016
+process	31636	134429979406158145	25408	vctip.exe	C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.51.36231\bin\Hostx64\x64\vctip.exe	Microsoft® Visual Studio®	Microsoft® VC compiler and tools experience improvement data uploader			main		18898944	61411328	39120896
+process	18360	134429981594397999	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			page		40202240	108199936	50196480
+process	32548	134429984166394037	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			page		35033088	98271232	44597248
+process	20348	134429984166506681	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			page		19787776	80130048	29450240
+process	33720	134429984168739766	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			page		624631808	744464384	649707520
+process	7740	134429984189696668	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			page		45473792	106110976	57360384
+process	50736	134429985101731702	1728	svchost.exe	C:\Windows\System32\svchost.exe	Microsoft® Windows® Operating System	Host Process for Windows Services			main	Group Policy Client	1384448	11186176	1994752
+process	50252	134429987615054781	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			page		7905280	33730560	15970304
+process	51052	134429989619537973	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			extension		132943872	183566336	148152320
+process	51188	134429989619578367	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			extension		113524736	165007360	127164416
+process	42840	134429989619610042	31892	chrome.exe	C:\Program Files\Google\Chrome\Application\chrome.exe	Google Chrome	Google Chrome			extension		130351104	180789248	144465920
+process	47108	134429989919224994	34004	powershell.exe	C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe	Microsoft® Windows® Operating System	Windows PowerShell 5.1			main		57561088	113139712	93224960
+process	47116	134429989919287027	47108	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		835584	8077312	1208320
+process	46648	134429989991819080	34004	bash.exe	C:\Program Files\Git\bin\bash.exe	Git	Git for Windows			main		913408	7364608	1593344
+process	46652	134429989991915050	46648	bash.exe	C:\Program Files\Git\usr\bin\bash.exe					main		3121152	12668928	7512064
+process	9428	134429989991984395	46652	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		839680	7917568	1220608
+process	13004	134429990080148390	33784	bash.exe	C:\Program Files\Git\bin\bash.exe	Git	Git for Windows			main		1056768	7507968	1744896
+process	51740	134429990080328681	13004	bash.exe	C:\Program Files\Git\usr\bin\bash.exe					main		3440640	13021184	7806976
+process	53188	134429990080465577	51740	conhost.exe	C:\Windows\System32\conhost.exe	Microsoft® Windows® Operating System	Console Window Host			main		839680	7917568	1228800
+process	53468	134429990114944362	53444	sleep.exe	C:\Program Files\Git\usr\bin\sleep.exe					main		782336	5967872	4702208
+process	53672	134429990145365924	51740	bash.exe	C:\Program Files\Git\usr\bin\bash.exe					main		2871296	10215424	7127040
+process	53720	134429990145611122	53696	grep.exe	C:\Program Files\Git\usr\bin\grep.exe					main		1028096	6426624	4931584
+use	14976	71612	113373184	2416640
+use	2056	71612	801574912	11214848
+use	40348	71612	13852672	372736
+use	22448	71612	126562304	364544
+use	9984	71612	273297408	16019456
+use	28068	71612	45981696	1822720
+use	23748	71612	9916416	212992
+use	7368	71612	145309696	10489856
+use	15064	71612	8536064	1097728
+use	1656	71612	63053824	18186240
+use	32192	71612	198606848	2248704
+use	28136	71612	28594176	733184
+use	21624	71612	13660160	0
+use	4	71612	4235264	262144
+use	8416	71612	9461760	0
+use	36616	71612	62570496	364544
+use	37160	71612	22757376	643072
+use	15788	71612	14708736	319488
+use	14304	71612	0	0
+use	15232	71612	8536064	1097728
+use	29568	71612	367992832	56590336
+use	4	76525	299008	524288
+use	23920	71612	47497216	3649536
+use	20920	71612	9461760	0
+use	13688	71612	27422720	425984
+use	25536	71612	0	0
+use	15760	71612	13656064	319488
+use	3612	71612	45637632	364544
+use	18340	71612	55648256	319488
+use	24868	71612	248274944	974848
+process	19476	134429990145611121	37260	cs2.exe	D:\SteamLibrary\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe				Counter-Strike 2	main		3963617280	9376366592	9305063424
+process	43076	134429990145611121	22612	discord_clips.exe	C:\Users\User\AppData\Local\Discord\app-1.0.9275\modules\discord_clips-1\discord_clips\discord_clips.exe	Discord Clips	Discord Clips			main		159383552	209715200	199229440
+use	43076	71612	?	0
+use	19476	71612	4455399424	84934656

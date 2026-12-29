@@ -1,11 +1,17 @@
-//! Turns processes into apps.
+//! Turns processes into apps, and explains the parts of each app.
 //!
-//! This is the simple first version: package, then product name, then file name.
-//! Parent processes, WebView2 hosts and command lines are not used yet.
+//! What decides which app a process belongs to, first match wins:
+//! 1. WebView2 belongs to the program that hosts it.
+//! 2. Windows' own programs belong to Windows.
+//! 3. Tools such as `node` or a console belong to the program that started them.
+//! 4. A game belongs to itself, never to its launcher.
+//! 5. Otherwise the Store package or the install folder decides.
 
 use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
 
-use super::snapshot::{AdapterId, Process, Reading, Snapshot};
+use super::role::Role;
+use super::snapshot::{AdapterId, Identity, Process, ProcessKey, Reading, Snapshot};
 
 /// A sum that remembers whether part of it could not be read.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -23,18 +29,48 @@ impl Sum {
     }
 }
 
-#[derive(Clone, Debug, Default)]
-pub struct App {
+pub type GpuSums = BTreeMap<AdapterId, Sum>;
+
+#[derive(Clone, Debug)]
+pub struct Member {
+    pub key: ProcessKey,
+    /// File name, or the services it runs.
     pub name: String,
-    pub pids: Vec<u32>,
+    pub ram: Sum,
+    pub gpu: GpuSums,
+}
+
+/// Processes of one app that do the same kind of work.
+#[derive(Clone, Debug)]
+pub struct Part {
+    pub label: String,
+    pub role: Role,
+    pub ram: Sum,
+    pub gpu: GpuSums,
+    pub members: Vec<Member>,
+}
+
+#[derive(Clone, Debug)]
+pub struct App {
+    /// Stays the same between samples and between runs of the app.
+    pub id: String,
+    pub name: String,
+    /// The process that best represents the app, for its icon and file.
+    pub lead: Arc<Identity>,
+    pub is_windows: bool,
+    pub processes: usize,
+    /// Start time of its oldest process, as a Windows FILETIME.
+    pub started: u64,
     pub ram: Sum,
     /// See `Process::possibly_more`. Never part of `ram`.
     pub possibly_more: u64,
-    pub gpu: BTreeMap<AdapterId, Sum>,
+    pub gpu: GpuSums,
+    pub parts: Vec<Part>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Apps {
+    /// Largest RAM first.
     pub apps: Vec<App>,
     /// Memory that Windows holds in compressed form for all apps.
     pub compressed: Sum,
@@ -42,154 +78,375 @@ pub struct Apps {
     /// Worked out as the remainder. Negative if readings moved between calls.
     pub unowned: i64,
     /// GPU memory of processes that are not in the process list.
-    pub gpu_unmatched: BTreeMap<AdapterId, Sum>,
+    pub gpu_unmatched: GpuSums,
 }
 
+pub const WINDOWS: &str = "windows";
 const COMPRESSION: &str = "Memory Compression";
 
 pub fn group(snap: &Snapshot) -> Apps {
     let mut out = Apps::default();
-    let mut apps: BTreeMap<String, App> = BTreeMap::new();
-    let mut key_of: HashMap<u32, String> = HashMap::new();
-    let mut owned = 0u64;
+    let tree = Tree::new(&snap.processes);
+    let mut gpu_of: HashMap<u32, GpuSums> = HashMap::new();
+    for g in &snap.gpu {
+        let sums = if tree.index.contains_key(&g.pid) {
+            gpu_of.entry(g.pid).or_default()
+        } else {
+            &mut out.gpu_unmatched
+        };
+        sums.entry(g.adapter).or_default().add(g.dedicated);
+    }
 
-    for p in &snap.processes {
+    let mut owned = 0u64;
+    let mut members: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    for (i, p) in snap.processes.iter().enumerate() {
+        // The idle process stands for unused processor time. It is not a program.
+        if p.key.pid == 0 {
+            continue;
+        }
         if let Reading::Bytes(b) = p.private_ws {
             owned += b;
         }
-        if p.name == COMPRESSION && p.path.is_none() {
+        if p.name == COMPRESSION && p.id.path.is_none() {
             out.compressed.add(p.private_ws);
-            continue;
+        } else {
+            members.entry(tree.app_of(i, 0)).or_default().push(i);
         }
-        let name = app_name(p);
-        let key = name.to_lowercase();
-        let app = apps.entry(key.clone()).or_insert_with(|| App { name, ..App::default() });
-        app.pids.push(p.key.pid);
-        app.ram.add(p.private_ws);
-        app.possibly_more += p.possibly_more();
-        key_of.insert(p.key.pid, key);
     }
-
-    for g in &snap.gpu {
-        let per_adapter = match key_of.get(&g.pid).and_then(|k| apps.get_mut(k)) {
-            Some(app) => &mut app.gpu,
-            None => &mut out.gpu_unmatched,
-        };
-        per_adapter.entry(g.adapter).or_default().add(g.dedicated);
-    }
-
     out.unowned = snap.ram.used() as i64 - owned as i64;
-    out.apps = apps.into_values().collect();
-    out.apps.sort_by(|a, b| b.ram.bytes.cmp(&a.ram.bytes).then_with(|| a.name.cmp(&b.name)));
+    // One app can be installed in two places, such as a Store part and a desktop
+    // part. If people cannot tell them apart by name, they are one app here.
+    let mut by_name: BTreeMap<String, (String, Vec<usize>)> = BTreeMap::new();
+    for (id, list) in members {
+        let name = display_name(&id, &list, &tree).to_lowercase();
+        by_name.entry(name).or_insert_with(|| (id, Vec::new())).1.extend(list);
+    }
+    out.apps = by_name.into_values().map(|(id, list)| build(id, &list, &tree, &gpu_of)).collect();
+    out.apps.sort_by(|a, b| b.ram.bytes.cmp(&a.ram.bytes).then_with(|| a.id.cmp(&b.id)));
     out
 }
 
-fn app_name(p: &Process) -> String {
-    if is_windows(p) {
-        return "Windows".into();
+struct Tree<'a> {
+    all: &'a [Process],
+    index: HashMap<u32, usize>,
+}
+
+impl<'a> Tree<'a> {
+    fn new(all: &'a [Process]) -> Self {
+        Self { all, index: all.iter().enumerate().map(|(i, p)| (p.key.pid, i)).collect() }
     }
-    if let Some(product) = p.product.as_deref().filter(|s| !s.is_empty()) {
-        return product.into();
+
+    /// The parent, if it is still the same program. Windows reuses PIDs, so a
+    /// "parent" that started after its child is a stranger.
+    fn parent(&self, i: usize) -> Option<usize> {
+        let child = &self.all[i];
+        let at = *self.index.get(&child.parent_pid)?;
+        let parent = &self.all[at];
+        let known = parent.key.started != 0 && child.key.started != 0;
+        (at != i && known && parent.key.started <= child.key.started).then_some(at)
     }
-    if let Some(package) = &p.package {
-        // `Publisher.App_hash` -> `Publisher.App`
-        return package.split('_').next().unwrap_or(package).into();
+
+    fn app_of(&self, i: usize, depth: u32) -> String {
+        let p = &self.all[i];
+        let stem = stem(&p.name).to_lowercase();
+        // Processes start after their parents, so this cannot loop. The limit is
+        // only there in case two start times are equal.
+        let parent = self.parent(i).filter(|_| depth < 32);
+
+        if stem == "msedgewebview2" {
+            return match parent {
+                Some(host) => self.app_of(host, depth + 1),
+                None => "exe:msedgewebview2".into(),
+            };
+        }
+        if TOOLS.contains(&stem.as_str())
+            && let Some(host) = parent
+        {
+            let app = self.app_of(host, depth + 1);
+            if app != WINDOWS {
+                return app;
+            }
+        }
+        if is_windows(p) && !SHELLS.contains(&stem.as_str()) {
+            return WINDOWS.into();
+        }
+        if let Some(path) = &p.id.path {
+            if let Some(game) = game_folder(path) {
+                return format!("game:{game}");
+            }
+            if let Some(package) = package_of(p) {
+                return format!("package:{package}");
+            }
+            if let Some(folder) = install_folder(path) {
+                return format!("folder:{folder}");
+            }
+        }
+        format!("exe:{stem}")
     }
-    match p.name.len().checked_sub(4).and_then(|n| p.name.split_at_checked(n)) {
-        Some((stem, ext)) if ext.eq_ignore_ascii_case(".exe") => stem.into(),
-        _ => p.name.clone(),
+}
+
+/// Consoles and script runners that work for whatever started them.
+const TOOLS: [&str; 20] = [
+    "conhost", "openconsole", "cmd", "powershell", "pwsh", "bash", "sh", "git", "node", "python", "pythonw",
+    "java", "javaw", "uv", "uvx", "crashpad_handler", "qtwebengineprocess", "npm", "deno", "bun",
+];
+/// Parts of Windows that a person starts and uses as apps.
+const SHELLS: [&str; 4] = ["cmd", "powershell", "notepad", "taskmgr"];
+
+/// Package family. Windows hides it for processes we may not open, but the folder
+/// name holds the same parts: `Name_version_arch__publisher`.
+fn package_of(p: &Process) -> Option<String> {
+    if let Some(package) = &p.id.package {
+        return Some(package.to_lowercase());
     }
+    let path = p.id.path.as_deref()?.to_lowercase();
+    let folder = path.split_once(r"\windowsapps\")?.1.split('\\').next()?;
+    let (rest, publisher) = folder.rsplit_once("__")?;
+    Some(format!("{}_{publisher}", rest.split('_').next()?))
 }
 
 fn is_windows(p: &Process) -> bool {
-    match &p.path {
-        // Explorer and the shell live here too.
-        Some(path) => {
-            let path = path.to_lowercase();
-            path.get(1..).is_some_and(|rest| rest.starts_with(":\\windows\\"))
-        }
+    let Some(path) = &p.id.path else {
         // Kernel processes have no file, and their names have no extension.
-        None => p.key.pid <= 4 || !p.name.contains('.'),
+        return p.key.pid <= 4 || !p.name.contains('.') || !p.id.services.is_empty() || p.key.pid < 1000;
+    };
+    let path = path.to_lowercase();
+    let rest = path.get(2..).unwrap_or("");
+    let package = package_of(p).unwrap_or_default();
+    rest.starts_with(r"\windows\")
+        || rest.starts_with(r"\programdata\microsoft\windows defender\")
+        || rest.starts_with(r"\program files\windows defender")
+        || package.starts_with("microsoftwindows.")
+        || package.starts_with("microsoft.windows.")
+        || package.starts_with("microsoft.sechealthui")
+        || package.starts_with("microsoft.widgetsplatformruntime")
+        || package.starts_with("microsoft.startexperiencesapp")
+}
+
+/// `steamapps\common\Some Game` -> `some game`.
+fn game_folder(path: &str) -> Option<String> {
+    const LIBRARIES: [&str; 6] = [
+        r"\steamapps\common\", r"\epic games\", r"\xboxgames\", r"\gog galaxy\games\", r"\gog games\", r"\ea games\",
+    ];
+    let path = path.to_lowercase();
+    LIBRARIES.iter().find_map(|library| {
+        let rest = path.split_once(library)?.1;
+        let (folder, _) = rest.split_once('\\')?;
+        // The Epic launcher sits next to the games it installs.
+        (folder != "launcher").then(|| folder.to_string())
+    })
+}
+
+/// The part of a path that names the app: `google\chrome`, `steam`. The same app
+/// may keep files under several base folders, so the base is left out.
+fn install_folder(path: &str) -> Option<String> {
+    const BASES: [&str; 7] = [
+        r"\program files\", r"\program files (x86)\", r"\appdata\local\programs\", r"\appdata\locallow\",
+        r"\appdata\local\", r"\appdata\roaming\", r"\programdata\",
+    ];
+    /// Folders that hold several apps of one maker.
+    const MAKERS: [&str; 17] = [
+        "google", "microsoft", "adobe", "elgato", "nvidia corporation", "amd", "common files", "bravesoftware",
+        "jetbrains", "autodesk", "logitech", "mozilla", "blender foundation", "samsung", "hp", "python", "vivaldi",
+    ];
+    let path = path.to_lowercase();
+    if let Some((_, rest)) = path.rsplit_once(r"\node_modules\") {
+        let mut parts = rest.split('\\');
+        let first = parts.next()?;
+        return Some(if first.starts_with('@') { format!("{first}\\{}", parts.next()?) } else { first.into() });
+    }
+    let rest = BASES.iter().find_map(|base| path.split_once(base).map(|(_, rest)| rest))?;
+    let folders: Vec<&str> = rest.split('\\').collect();
+    let folders = &folders[..folders.len() - 1];
+    match *folders {
+        [] => None,
+        ["temp", ..] => None,
+        ["common files", app, ..] => Some(app.into()),
+        [maker, app, ..] if MAKERS.contains(&maker) => Some(format!("{maker}\\{app}")),
+        [app, ..] => Some(app.into()),
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::super::snapshot::*;
-    use super::*;
-
-    fn process(pid: u32, name: &str, path: Option<&str>, product: Option<&str>, ram: Reading) -> Process {
-        Process {
-            key: ProcessKey { pid, started: 1 },
-            parent_pid: 0,
-            name: name.into(),
-            path: path.map(Into::into),
-            product: product.map(Into::into),
-            package: None,
-            private_ws: ram,
-            working_set: ram,
-            commit: ram,
-        }
+fn stem(name: &str) -> &str {
+    match name.len().checked_sub(4).and_then(|n| name.split_at_checked(n)) {
+        Some((stem, ext)) if ext.eq_ignore_ascii_case(".exe") => stem,
+        _ => name,
     }
+}
 
-    fn snapshot(processes: Vec<Process>, gpu: Vec<GpuUse>) -> Snapshot {
-        let ram = Ram { total: 1000, available: 400, commit_used: 0, commit_limit: 0, kernel_nonpaged: 0 };
-        Snapshot { ram, processes, adapters: vec![], gpu, problems: vec![] }
-    }
+/// Letters and digits only, to compare `Stream Deck` with `StreamDeck`.
+fn squash(s: &str) -> String {
+    s.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect()
+}
 
-    #[test]
-    fn parts_add_up_to_ram_in_use() {
-        let snap = snapshot(
-            vec![
-                process(10, "a.exe", Some(r"C:\Apps\a.exe"), Some("App A"), Reading::Bytes(200)),
-                process(11, "a2.exe", Some(r"C:\Apps\a2.exe"), Some("App A"), Reading::Bytes(50)),
-                process(12, "svchost.exe", Some(r"C:\Windows\System32\svchost.exe"), Some("Whatever"), Reading::Bytes(100)),
-                process(13, "Memory Compression", None, None, Reading::Bytes(30)),
-            ],
-            vec![],
-        );
-        let got = group(&snap);
-        let rows: Vec<_> = got.apps.iter().map(|a| (a.name.as_str(), a.ram.bytes)).collect();
-        assert_eq!(rows, [("App A", 250), ("Windows", 100)]);
-        assert_eq!(got.compressed.bytes, 30);
-        let apps: u64 = got.apps.iter().map(|a| a.ram.bytes).sum();
-        assert_eq!((apps + got.compressed.bytes) as i64 + got.unowned, snap.ram.used() as i64);
-    }
+/// The process that best represents an app.
+fn lead(id: &str, list: &[usize], tree: &Tree) -> usize {
+    // `folder:google\chrome` -> `chrome`, `package:openai.codex_2p2n` -> `codex`.
+    let folder = match id.strip_prefix("package:") {
+        Some(package) => squash(package.split('_').next().and_then(|n| n.rsplit('.').next()).unwrap_or("")),
+        None => squash(last_part(id)),
+    };
+    list
+        .iter()
+        .copied()
+        .max_by_key(|&i| {
+            let p = &tree.all[i];
+            let name = stem(&p.name);
+            let matches = |s: &str| !folder.is_empty() && squash(s) == folder;
+            let mut score = 0;
+            score += 16 * i32::from(matches(name) || p.id.product.as_deref().is_some_and(matches));
+            score += 8 * i32::from(!TOOLS.contains(&name.to_lowercase().as_str()));
+            score += 4 * i32::from(p.id.services.is_empty());
+            score += 2 * i32::from(p.id.role == Role::Main);
+            score += i32::from(!tree.parent(i).is_some_and(|q| list.contains(&q)));
+            (score, std::cmp::Reverse(p.key.started))
+        })
+        .expect("an app has at least one process")
+}
 
-    #[test]
-    fn unknown_readings_stay_visible_and_are_not_added() {
-        let gpu = AdapterId(1);
-        let snap = snapshot(
-            vec![process(10, "a.exe", None, None, Reading::Unknown)],
-            vec![
-                GpuUse { pid: 10, adapter: gpu, dedicated: Reading::Unknown, shared: Reading::Bytes(0) },
-                GpuUse { pid: 10, adapter: gpu, dedicated: Reading::Bytes(7), shared: Reading::Bytes(0) },
-                GpuUse { pid: 99, adapter: gpu, dedicated: Reading::Bytes(5), shared: Reading::Bytes(0) },
-            ],
-        );
-        let got = group(&snap);
-        assert_eq!(got.apps[0].name, "a");
-        assert_eq!(got.apps[0].ram, Sum { bytes: 0, unknown: 1 });
-        assert_eq!(got.apps[0].gpu[&gpu], Sum { bytes: 7, unknown: 1 });
-        assert_eq!(got.gpu_unmatched[&gpu], Sum { bytes: 5, unknown: 0 });
-    }
+fn last_part(id: &str) -> &str {
+    id.rsplit(['\\', ':']).next().unwrap_or("")
+}
 
-    #[test]
-    fn possibly_more_needs_both_ram_and_commit() {
-        let of = |private, ws, commit| {
-            let mut p = process(10, "x.exe", None, None, Reading::Bytes(private));
-            p.working_set = Reading::Bytes(ws);
-            p.commit = Reading::Bytes(commit);
-            p.possibly_more()
+fn display_name(id: &str, list: &[usize], tree: &Tree) -> String {
+    if id == WINDOWS { "Windows".into() } else { app_name(&tree.all[lead(id, list, tree)], last_part(id)) }
+}
+
+fn build(id: String, list: &[usize], tree: &Tree, gpu_of: &HashMap<u32, GpuSums>) -> App {
+    let is_windows = id == WINDOWS;
+    let lead = &tree.all[lead(&id, list, tree)];
+    let is_browser = ["chrome", "msedge", "firefox", "brave", "opera", "vivaldi"]
+        .contains(&stem(&lead.name).to_lowercase().as_str());
+
+    let mut app = App {
+        name: display_name(&id, list, tree),
+        id,
+        lead: lead.id.clone(),
+        is_windows,
+        processes: list.len(),
+        started: list.iter().map(|&i| tree.all[i].key.started).filter(|&s| s != 0).min().unwrap_or(0),
+        ram: Sum::default(),
+        possibly_more: 0,
+        gpu: GpuSums::new(),
+        parts: Vec::new(),
+    };
+    for &i in list {
+        let p = &tree.all[i];
+        let gpu = gpu_of.get(&p.key.pid).cloned().unwrap_or_default();
+        let label = if is_windows {
+            windows_part(p).to_string()
+        } else {
+            part_label(p, lead, is_browser)
         };
-        assert_eq!(of(3780, 8942, 8874), 5094); // a real game, in MB
-        assert_eq!(of(100, 400, 100), 0); // only shared libraries
-        assert_eq!(of(100, 100, 900), 0); // promised, but not in RAM
+        let at = app.parts.iter().position(|x| x.label == label).unwrap_or_else(|| {
+            app.parts.push(Part {
+                label,
+                role: p.id.role,
+                ram: Sum::default(),
+                gpu: GpuSums::new(),
+                members: Vec::new(),
+            });
+            app.parts.len() - 1
+        });
+        let part = &mut app.parts[at];
+        let mut ram = Sum::default();
+        ram.add(p.private_ws);
+        for (into_ram, into_gpu) in [(&mut app.ram, &mut app.gpu), (&mut part.ram, &mut part.gpu)] {
+            into_ram.bytes += ram.bytes;
+            into_ram.unknown += ram.unknown;
+            for (adapter, sum) in &gpu {
+                let total = into_gpu.entry(*adapter).or_default();
+                total.bytes += sum.bytes;
+                total.unknown += sum.unknown;
+            }
+        }
+        app.possibly_more += p.possibly_more();
+        part.members.push(Member { key: p.key, name: member_name(p), ram, gpu });
     }
+    for part in &mut app.parts {
+        part.members.sort_by(|a, b| b.ram.bytes.cmp(&a.ram.bytes).then(a.key.pid.cmp(&b.key.pid)));
+    }
+    app.parts.sort_by(|a, b| b.ram.bytes.cmp(&a.ram.bytes).then_with(|| a.label.cmp(&b.label)));
+    app
+}
 
-    #[test]
-    fn a_windows_folder_elsewhere_is_not_windows() {
-        let p = process(10, "x.exe", Some(r"D:\Games\Windows\x.exe"), None, Reading::Bytes(1));
-        assert_eq!(app_name(&p), "x");
+fn app_name(p: &Process, folder: &str) -> String {
+    if let Some(game) = &p.id.game {
+        return tidy(game);
+    }
+    // Programs that ship with Windows all carry the product name of Windows. A
+    // name without a capital or a space, like `some-service`, is a file name.
+    let is_name = |s: &&str| {
+        !squash(s).starts_with("microsoftwindows") && s.chars().any(|c| c.is_uppercase() || c == ' ')
+    };
+    let own = p.id.product.as_deref().filter(is_name).or(p.id.description.as_deref().filter(is_name));
+    if let Some(name) = own.map(tidy).filter(|s| !s.is_empty()) {
+        return name;
+    }
+    // Folders are usually named by a person. `Maker.App_1.0_x64__hash` -> `App`.
+    let path = p.id.path.as_deref().unwrap_or("");
+    let store = path.split_once(r"\WindowsApps\").and_then(|(_, rest)| rest.split('_').next()?.rsplit('.').next());
+    store.or(path.split('\\').find(|part| part.eq_ignore_ascii_case(folder))).unwrap_or(stem(&p.name)).into()
+}
+
+fn tidy(name: &str) -> String {
+    let clean: String = name.chars().filter(|c| !matches!(c, '®' | '™' | '©')).collect();
+    clean.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn member_name(p: &Process) -> String {
+    if p.id.services.is_empty() { p.name.clone() } else { p.id.services.join(", ") }
+}
+
+fn part_label(p: &Process, lead: &Process, is_browser: bool) -> String {
+    let webview = p.name.eq_ignore_ascii_case("msedgewebview2.exe");
+    let label = match p.id.role {
+        Role::Page if is_browser => "Tabs",
+        Role::Page if webview => "Web content",
+        Role::Page => "Pages",
+        Role::Extension => "Extensions",
+        Role::Graphics => "Graphics",
+        Role::Network => "Network",
+        Role::Sound => "Sound",
+        Role::Video => "Video",
+        Role::Storage => "Storage",
+        Role::Helper => "Helpers",
+        Role::CrashReporter => "Crash reporting",
+        Role::Main => {
+            let name = stem(&p.name).to_lowercase();
+            if p.name.eq_ignore_ascii_case(&lead.name) {
+                "Main program"
+            } else if webview {
+                "Web content"
+            } else if name == "crashpad_handler" {
+                "Crash reporting"
+            } else if ["conhost", "openconsole"].contains(&name.as_str()) {
+                "Console windows"
+            } else if !p.id.services.is_empty() {
+                "Background services"
+            } else {
+                let windows = |s: &&str| !s.is_empty();
+                return p.id.description.as_deref().filter(windows).map_or_else(|| stem(&p.name).into(), tidy);
+            }
+        }
+    };
+    label.into()
+}
+
+fn windows_part(p: &Process) -> &'static str {
+    let path = p.id.path.as_deref().unwrap_or("").to_lowercase();
+    match stem(&p.name).to_lowercase().as_str() {
+        "dwm" | "csrss" => "Drawing the screen",
+        "explorer" | "startmenuexperiencehost" | "shellexperiencehost" | "shellhost" | "sihost" | "searchhost"
+        | "textinputhost" | "widgets" | "widgetboard" | "widgetservice" | "msedgewebview2" | "ctfmon" => {
+            "Desktop, taskbar and search"
+        }
+        "searchindexer" | "searchprotocolhost" | "searchfilterhost" => "File indexing",
+        "lsass" | "lsaiso" | "secure system" => "Security",
+        "svchost" => "Background services",
+        _ if path.contains("defender") || path.contains("securityhealth") => "Security",
+        _ if path.contains(r"\driverstore\") => "Drivers",
+        _ if !p.id.services.is_empty() => "Background services",
+        _ => "System",
     }
 }

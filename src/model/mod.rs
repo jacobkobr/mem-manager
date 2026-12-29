@@ -2,4 +2,6 @@
 
 pub mod gpu;
 pub mod group;
+pub mod recording;
+pub mod role;
 pub mod snapshot;

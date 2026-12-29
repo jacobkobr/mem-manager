@@ -3,22 +3,30 @@
 use std::time::{Duration, Instant};
 
 use headroom::model::group::{App, Sum, group};
+use headroom::model::recording;
 use headroom::model::snapshot::{Reading, Snapshot};
 use headroom::sampler::Sampler;
 
 const USAGE: &str = "\
-Usage: headroom-cli [--all] [--processes] [--watch SECONDS]
+Usage: headroom-cli [--all] [--parts] [--processes] [--record] [--watch SECONDS]
   --all        list every app, not only the 25 largest
   --processes  list processes as tab-separated values, in bytes
+  --parts      show what each app consists of
+  --record     write one sample as a recording, without personal paths
   --watch N    repeat every N seconds";
 
 fn main() {
-    let (mut all, mut processes, mut watch) = (false, false, None);
+    let (mut all, mut parts, mut processes, mut watch) = (false, false, false, None);
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--all" => all = true,
+            "--parts" => parts = true,
             "--processes" => processes = true,
+            "--record" => {
+                let snap = Sampler::new().sample().unwrap_or_else(|e| fail(&e.to_string()));
+                return print!("{}", recording::write(&snap));
+            }
             "--watch" => match args.next().and_then(|n| n.parse::<u64>().ok()).filter(|&n| n > 0) {
                 Some(n) => watch = Some(Duration::from_secs(n)),
                 None => fail(USAGE),
@@ -36,7 +44,7 @@ fn main() {
         if processes {
             print_processes(&snap);
         } else {
-            print_apps(&snap, all);
+            print_apps(&snap, all, parts);
             println!("\nSampled in {:.1} ms", took.as_secs_f64() * 1000.0);
         }
         for p in &snap.problems {
@@ -54,7 +62,7 @@ fn fail(message: &str) -> ! {
     std::process::exit(1)
 }
 
-fn print_apps(snap: &Snapshot, all: bool) {
+fn print_apps(snap: &Snapshot, all: bool, parts: bool) {
     let r = &snap.ram;
     println!("RAM      {} free of {}", gb(r.available), gb(r.total));
     println!("Commit   {} left of {}", gb(r.commit_limit.saturating_sub(r.commit_used)), gb(r.commit_limit));
@@ -78,7 +86,11 @@ fn print_apps(snap: &Snapshot, all: bool) {
     let limit = if all { usize::MAX } else { 25 };
     for app in grouped.apps.iter().take(limit) {
         let name: String = app.name.chars().take(44).collect();
-        println!("{name:<44} {:>5} {:>12} {:>12}", app.pids.len(), cell(app.ram), gpu_cell(app));
+        println!("{name:<44} {:>5} {:>12} {:>12}", app.processes, cell(app.ram), gpu_cell(app));
+        for part in app.parts.iter().filter(|_| parts) {
+            let used = gpu.and_then(|a| part.gpu.get(&a.id)).map_or("-".into(), |&s| cell(s));
+            println!("    {:<40} {:>5} {:>12} {used:>12}", part.label, part.members.len(), cell(part.ram));
+        }
     }
     if grouped.apps.len() > limit {
         let mut rest = Sum::default();
@@ -86,7 +98,7 @@ fn print_apps(snap: &Snapshot, all: bool) {
         for app in &grouped.apps[limit..] {
             rest.bytes += app.ram.bytes;
             rest.unknown += app.ram.unknown;
-            procs += app.pids.len();
+            procs += app.processes;
         }
         let name = format!("{} smaller apps (--all lists them)", grouped.apps.len() - limit);
         println!("{name:<44} {procs:>5} {:>12}", cell(rest));
@@ -132,8 +144,8 @@ fn print_processes(snap: &Snapshot) {
             text(p.private_ws),
             used.map_or("-".into(), |g| text(g.dedicated)),
             p.name,
-            p.path.is_some(),
-            p.product.as_deref().unwrap_or("")
+            p.id.path.is_some(),
+            p.id.product.as_deref().unwrap_or("")
         );
     }
 }
