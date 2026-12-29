@@ -1,13 +1,13 @@
 //! How the interface behaves, driven without a window.
 
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
-use headroom::model::activity::Activity;
-use headroom::model::format::Clock;
-use headroom::model::group::group;
-use headroom::model::recording;
-use headroom::model::settings::Settings;
-use headroom::model::snapshot::{Reading, Snapshot};
-use headroom::ui::{Action, App, Data, Env, View, theme};
+use mem_manager::model::activity::Activity;
+use mem_manager::model::format::Clock;
+use mem_manager::model::group::group;
+use mem_manager::model::recording;
+use mem_manager::model::settings::Settings;
+use mem_manager::model::snapshot::{Reading, Snapshot};
+use mem_manager::ui::{Action, App, Data, Env, View, theme};
 
 struct Test {
     ctx: egui::Context,
@@ -278,9 +278,9 @@ fn a_new_shortcut_is_recorded_from_the_keyboard() {
 
 #[test]
 fn ports_filter_and_expand_the_listening_process() {
-    use headroom::model::group::Sum;
-    use headroom::model::ports::{Listener, Owner, Ports};
-    use headroom::model::snapshot::ProcessKey;
+    use mem_manager::model::group::Sum;
+    use mem_manager::model::ports::{Listener, Owner, Ports};
+    use mem_manager::model::snapshot::ProcessKey;
 
     let mut t = Test::new();
     t.receive(&desktop(), 18_000);
@@ -318,7 +318,7 @@ fn ports_filter_and_expand_the_listening_process() {
 
 #[test]
 fn choosing_a_tray_metric_saves_it() {
-    use headroom::model::settings::TrayMode;
+    use mem_manager::model::settings::TrayMode;
     let mut t = Test::new();
     t.app.view = View::Settings;
     t.frame(vec![]);

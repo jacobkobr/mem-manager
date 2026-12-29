@@ -1,6 +1,6 @@
 #![windows_subsystem = "windows"]
 
-use headroom::ui::host::{Start, fatal, run};
+use mem_manager::ui::host::{Start, fatal, run};
 
 fn main() {
     let has = |name: &str| std::env::args().any(|a| a == name);

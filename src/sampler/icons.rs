@@ -1,5 +1,5 @@
 //! App icons, read straight from the program file. This avoids the Windows shell,
-//! which would load other programs' add-ons into Headroom.
+//! which would load other programs' add-ons into mem-manager.
 
 use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, DeleteObject, GetDC, GetDIBits, GetObjectW,

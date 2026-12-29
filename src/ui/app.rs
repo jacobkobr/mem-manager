@@ -104,7 +104,7 @@ pub struct App {
     pub(super) refused: bool,
     /// Another program already has the shortcut.
     pub taken: bool,
-    /// Whether Windows starts Headroom.
+    /// Whether Windows starts mem-manager.
     pub starts: bool,
     pub(super) show_details: bool,
 }
@@ -350,7 +350,7 @@ impl App {
         let x = rect.left() + theme::EDGE;
         let width = rect.width() - 2.0 * theme::EDGE;
         line(p, x, rect.top() + 24.0, width, "Windows is not returning memory readings", theme::strong(), self.pal.text);
-        line(p, x, rect.top() + 46.0, width, "Headroom tries again every few seconds.", theme::body(), self.pal.secondary);
+        line(p, x, rect.top() + 46.0, width, "mem-manager tries again every few seconds.", theme::body(), self.pal.secondary);
         let why = self.failure.as_deref().unwrap_or("");
         line(p, x, rect.top() + 72.0, width, why, theme::small(), self.pal.tertiary);
     }
@@ -507,7 +507,7 @@ impl App {
 
     /// The names and versions to give someone who is helping with a problem.
     pub fn diagnostics(&self) -> String {
-        let mut out = format!("Headroom {}\n", env!("CARGO_PKG_VERSION"));
+        let mut out = format!("mem-manager {}\n", env!("CARGO_PKG_VERSION"));
         let Some(d) = &self.data else { return out + "No readings yet\n" };
         out += &format!("Reading took {:.1} ms\n", d.took);
         out += &format!("Memory {} of {} available\n", format::size_text(d.ram.available), format::size_text(d.ram.total));

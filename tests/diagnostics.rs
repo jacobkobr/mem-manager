@@ -1,4 +1,4 @@
-use headroom::model::{
+use mem_manager::model::{
     diagnostics::Diagnostics,
     group::{Apps, group},
     snapshot::*,

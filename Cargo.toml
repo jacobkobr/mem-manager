@@ -1,9 +1,9 @@
 [package]
-name = "headroom"
+name = "mem-manager"
 version = "0.1.0"
 edition = "2024"
 description = "Shows what is using RAM and GPU memory on Windows, in plain terms"
-default-run = "headroom"
+default-run = "mem-manager"
 
 [dependencies]
 egui = { version = "0.38.1", default-features = false }

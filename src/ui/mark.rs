@@ -1,4 +1,4 @@
-//! Headroom's own icon: a frame that is partly full, with the room left on top.
+//! mem-manager's own icon: a frame that is partly full, with the room left on top.
 
 /// Rows from the top, as red, green, blue and alpha bytes.
 pub fn rgba(side: u32) -> Vec<u8> {

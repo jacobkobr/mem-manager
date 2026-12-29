@@ -135,7 +135,7 @@ impl App {
         p.hline(rect.x_range(), rect.bottom(), Stroke::new(1.0, pal.line));
 
         // Several points can share a pixel. The highest is kept, so that a short
-        // peak is not lost. A longer gap means Headroom was not running.
+        // peak is not lost. A longer gap means mem-manager was not running.
         let mut run: Vec<egui::Pos2> = Vec::new();
         let mut last_at = 0;
         let draw = |run: &mut Vec<egui::Pos2>| {

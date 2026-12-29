@@ -6,15 +6,15 @@
 use std::path::Path;
 
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, Vec2, pos2, vec2};
-use headroom::model::activity::{Activity, Incident, Level, Moment, Resource, User};
-use headroom::model::format::Clock;
-use headroom::model::group::group;
-use headroom::model::recording;
-use headroom::model::settings::{Settings, Theme};
-use headroom::model::snapshot::{Reading, Snapshot};
-use headroom::sampler::icons;
-use headroom::ui::raster::{Canvas, Raster};
-use headroom::ui::{App, Data, Env, View, extension_icon, theme};
+use mem_manager::model::activity::{Activity, Incident, Level, Moment, Resource, User};
+use mem_manager::model::format::Clock;
+use mem_manager::model::group::group;
+use mem_manager::model::recording;
+use mem_manager::model::settings::{Settings, Theme};
+use mem_manager::model::snapshot::{Reading, Snapshot};
+use mem_manager::sampler::icons;
+use mem_manager::ui::raster::{Canvas, Raster};
+use mem_manager::ui::{App, Data, Env, View, extension_icon, theme};
 
 /// Shortly after the recording was made.
 const NOW: u64 = 1_798_528_114;
@@ -232,9 +232,9 @@ fn main() {
     let shots: Vec<Shot> = vec![
         ("now-light", normal, 1.0, false, Box::new(|_| {})),
         ("ports", normal, 1.0, false, Box::new(|s| {
-            use headroom::model::group::Sum;
-            use headroom::model::ports::{Listener, Owner, Ports};
-            use headroom::model::snapshot::ProcessKey;
+            use mem_manager::model::group::Sum;
+            use mem_manager::model::ports::{Listener, Owner, Ports};
+            use mem_manager::model::snapshot::ProcessKey;
             let mut data = (**s.app.data.as_ref().unwrap()).clone();
             let server = |port, pid, name: &str, folder: &str, mb: u64, age| Listener {
                 port, pid, owner: Some(Owner {

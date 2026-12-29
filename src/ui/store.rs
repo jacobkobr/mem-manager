@@ -6,7 +6,7 @@ use crate::model::activity::Activity;
 use crate::model::settings::Settings;
 
 fn folder() -> Option<PathBuf> {
-    Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Headroom"))
+    Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("mem-manager"))
 }
 
 pub(super) fn read(name: &str) -> String {

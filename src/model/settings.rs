@@ -41,11 +41,11 @@ pub struct Settings {
     /// Percent free below which a resource counts as low.
     pub low: u32,
     pub keep_days: u32,
-    /// Opens Headroom from any program.
+    /// Opens mem-manager from any program.
     pub shortcut: Option<Shortcut>,
     /// Shows a button in Task Manager's title bar.
     pub button: bool,
-    /// Closing the window leaves Headroom in the tray.
+    /// Closing the window leaves mem-manager in the tray.
     pub stay: bool,
 }
 
