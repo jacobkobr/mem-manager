@@ -1,0 +1,226 @@
+//! How the interface behaves, driven without a window.
+
+use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
+use headroom::model::activity::Activity;
+use headroom::model::format::Clock;
+use headroom::model::group::group;
+use headroom::model::recording;
+use headroom::model::settings::Settings;
+use headroom::model::snapshot::{Reading, Snapshot};
+use headroom::ui::{Action, App, Data, Env, View, theme};
+
+struct Test {
+    ctx: egui::Context,
+    app: App,
+    time: f64,
+    /// Every text drawn in the last frame, with where it is.
+    texts: Vec<(String, Rect)>,
+    /// How long the interface is content to wait before it draws again.
+    wait: std::time::Duration,
+}
+
+impl Test {
+    fn new() -> Self {
+        let ctx = egui::Context::default();
+        ctx.set_fonts(theme::fonts().unwrap());
+        let env = Env { clock: Clock { offset: 0, hour24: true }, dark: false, motion: false };
+        let mut app = App::new(env, Settings::default(), Activity::default());
+        app.restyle(&ctx);
+        Self { ctx, app, time: 0.0, texts: vec![], wait: Default::default() }
+    }
+
+    fn frame(&mut self, events: Vec<Event>) {
+        self.time += 0.1;
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(460.0, 900.0))),
+            time: Some(self.time),
+            focused: true,
+            events,
+            ..Default::default()
+        };
+        let app = &mut self.app;
+        let mut out = self.ctx.run_ui(input, |ui| app.ui(ui));
+        out.textures_delta.clear();
+        self.wait = out.viewport_output[&egui::ViewportId::ROOT].repaint_delay;
+        self.texts.clear();
+        for s in &out.shapes {
+            if let egui::Shape::Text(t) = &s.shape {
+                let rect = t.galley.rect.translate(t.pos.to_vec2());
+                if s.clip_rect.intersects(rect) {
+                    self.texts.push((t.galley.job.text.to_string(), rect));
+                }
+            }
+        }
+    }
+
+    fn receive(&mut self, snap: &Snapshot, at: u64) {
+        self.app.receive(Data {
+            at,
+            ram: snap.ram,
+            adapters: snap.adapters.clone(),
+            apps: group(snap),
+            problems: vec![],
+            took: 1.0,
+        });
+        self.frame(vec![]);
+        self.frame(vec![]);
+    }
+
+    fn find(&self, text: &str) -> Option<Rect> {
+        self.texts.iter().find(|t| t.0 == text).map(|t| t.1)
+    }
+
+    fn click(&mut self, text: &str) {
+        let at = self.find(text).unwrap_or_else(|| panic!("{text} is not on screen")).center();
+        self.frame(vec![Event::PointerMoved(at)]);
+        for pressed in [true, false] {
+            let button = PointerButton::Primary;
+            self.frame(vec![Event::PointerButton { pos: at, button, pressed, modifiers: Modifiers::NONE }]);
+        }
+        self.frame(vec![]);
+    }
+
+    fn key(&mut self, key: Key, modifiers: Modifiers) {
+        for pressed in [true, false] {
+            self.frame(vec![Event::Key { key, physical_key: None, pressed, repeat: false, modifiers }]);
+        }
+        self.frame(vec![]);
+    }
+
+    fn above(&self, upper: &str, lower: &str) -> bool {
+        self.find(upper).unwrap().top() < self.find(lower).unwrap().top()
+    }
+}
+
+fn desktop() -> Snapshot {
+    recording::read(include_str!("recordings/desktop.tsv")).unwrap()
+}
+
+fn scale(snap: &mut Snapshot, name: &str, percent: u64) {
+    for p in snap.processes.iter_mut().filter(|p| p.name == name) {
+        if let Reading::Bytes(b) = &mut p.private_ws {
+            *b = *b * percent / 100;
+        }
+    }
+}
+
+#[test]
+fn rows_only_move_for_a_real_difference_and_never_under_the_pointer() {
+    let mut t = Test::new();
+    let snap = desktop();
+    t.receive(&snap, 1000);
+    assert!(t.above("Discord", "Steam"));
+
+    // Steam ends up slightly larger than Discord: not worth a jump.
+    let ram = |s: &Snapshot, name: &str| group(s).apps.iter().find(|a| a.name == name).unwrap().ram.bytes;
+    let mut close = snap.clone();
+    let percent = ram(&snap, "Discord") * 104 / ram(&snap, "Steam");
+    scale(&mut close, "steamwebhelper.exe", percent);
+    scale(&mut close, "steam.exe", percent);
+    assert!(ram(&close, "Steam") > ram(&close, "Discord"));
+    t.receive(&close, 1001);
+    assert!(t.above("Discord", "Steam"), "a near tie must not reorder");
+
+    // Clearly larger, but the user is pointing at the list.
+    let mut far = snap.clone();
+    scale(&mut far, "steamwebhelper.exe", 300);
+    t.frame(vec![Event::PointerMoved(pos2(200.0, 400.0))]);
+    t.receive(&far, 1002);
+    assert!(t.above("Discord", "Steam"), "rows must hold still under the pointer");
+
+    t.frame(vec![Event::PointerGone]);
+    t.receive(&far, 1003);
+    assert!(t.above("Steam", "Discord"));
+}
+
+#[test]
+fn sorting_searching_and_opening_with_the_mouse() {
+    let mut t = Test::new();
+    t.receive(&desktop(), 1000);
+    t.click("GPU memory");
+    assert!(t.above("Blender", "Google Chrome"), "Blender uses more GPU memory");
+    assert!(t.find("Tabs").is_none());
+    t.click("Google Chrome");
+    assert!(t.find("Tabs").is_some() && t.find("Extensions").is_some());
+    t.click("Google Chrome");
+    assert!(t.find("Tabs").is_none());
+
+    t.key(Key::F, Modifiers::CTRL);
+    t.frame(vec![Event::Text("windows audio".into())]);
+    t.frame(vec![]);
+    assert!(t.find("Google Chrome").is_none());
+    assert!(t.find("Windows").is_some() && t.find("Windows Audio").is_some(), "says which part matched");
+    t.key(Key::Escape, Modifiers::NONE);
+    assert!(t.find("Google Chrome").is_some(), "Escape clears the search");
+}
+
+#[test]
+fn everything_in_the_list_works_from_the_keyboard() {
+    let mut t = Test::new();
+    t.receive(&desktop(), 1000);
+    t.key(Key::ArrowDown, Modifiers::NONE);
+    t.key(Key::ArrowDown, Modifiers::NONE);
+    t.key(Key::ArrowRight, Modifiers::NONE);
+    assert!(t.find("Tabs").is_some(), "the second app is Chrome, and right opens it");
+    t.key(Key::ArrowLeft, Modifiers::NONE);
+    assert!(t.find("Tabs").is_none());
+    t.key(Key::Enter, Modifiers::NONE);
+    assert!(t.find("Tabs").is_some());
+}
+
+#[test]
+fn unknown_and_missing_values_are_said_in_words() {
+    let mut t = Test::new();
+    t.frame(vec![]);
+    let mut snap = desktop();
+    snap.adapters[0].dedicated_used = Reading::Unknown;
+    t.receive(&snap, 1000);
+    assert!(t.find("Not available").is_some());
+
+    snap.adapters.clear();
+    snap.gpu.clear();
+    t.receive(&snap, 1001);
+    assert!(!t.texts.iter().any(|x| x.0.contains("GPU")), "no GPU, no GPU column");
+
+    let mut t = Test::new();
+    t.app.failure = Some("reason".into());
+    t.frame(vec![]);
+    assert!(t.find("reason").is_some());
+}
+
+#[test]
+fn deleting_activity_takes_two_clicks() {
+    let mut t = Test::new();
+    t.receive(&desktop(), 1000);
+    t.app.view = View::Settings;
+    t.frame(vec![]);
+    t.click("Clear activity");
+    assert!(t.app.actions.is_empty());
+    t.click("Theme");
+    assert!(t.find("Clear activity").is_some(), "clicking elsewhere cancels");
+    t.click("Clear activity");
+    t.click("Delete all activity");
+    assert_eq!(t.app.actions, [Action::ClearActivity]);
+}
+
+#[test]
+fn a_still_window_does_not_keep_drawing() {
+    let mut t = Test::new();
+    t.receive(&desktop(), 1000);
+    t.app.env.motion = true;
+    let mut busy = Vec::new();
+    for view in [View::Now, View::Activity, View::Settings] {
+        t.app.view = view;
+        for y in (5..900).step_by(19) {
+            for x in [12.0, 60.0, 130.0, 230.0, 330.0, 400.0, 448.0] {
+                t.frame(vec![Event::PointerMoved(pos2(x, y as f32))]);
+                // Three seconds: longer than any animation or tooltip delay.
+                (0..30).for_each(|_| t.frame(vec![]));
+                if t.wait < std::time::Duration::from_millis(500) {
+                    busy.push((view, x, y, t.wait));
+                }
+            }
+        }
+    }
+    assert!(busy.is_empty(), "{} places, such as {:?}", busy.len(), &busy[..busy.len().min(12)]);
+}

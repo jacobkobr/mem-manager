@@ -11,7 +11,7 @@ use windows::Win32::System::Performance::{
 use windows::core::{HSTRING, PCWSTR, Result};
 
 use super::from_wide;
-use crate::model::gpu::{parse_instance, plausible};
+use crate::model::gpu::{parse_instance, plausible, process_limit};
 use crate::model::snapshot::{Adapter, AdapterId, GpuUse, Reading};
 
 pub struct GpuSampler {
@@ -63,7 +63,7 @@ impl GpuSampler {
                     shared: Reading::Unknown,
                 });
                 if is_dedicated {
-                    entry.dedicated = plausible(*raw, a.dedicated_capacity);
+                    entry.dedicated = plausible(*raw, process_limit(a.dedicated_capacity, a.dedicated_used));
                 } else {
                     entry.shared = plausible(*raw, a.shared_capacity);
                 }

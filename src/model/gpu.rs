@@ -11,6 +11,15 @@ pub fn plausible(raw: Option<i64>, capacity: u64) -> Reading {
     }
 }
 
+/// The most one process can be using: no more than the whole adapter has in use.
+/// Shared surfaces and memory freed between two readings need a little room.
+pub fn process_limit(capacity: u64, adapter_used: Reading) -> u64 {
+    match adapter_used {
+        Reading::Bytes(used) => capacity.min(used + (256 << 20)),
+        Reading::Unknown => capacity,
+    }
+}
+
 /// Reads `pid_1234_luid_0x00000000_0x000117bc_phys_0`. Adapter totals use the
 /// same form without the PID.
 pub fn parse_instance(name: &str) -> Option<(Option<u32>, AdapterId)> {
@@ -53,6 +62,16 @@ mod tests {
     fn possible_values_are_kept() {
         assert_eq!(plausible(Some(0), 8 * GB), Reading::Bytes(0));
         assert_eq!(plausible(Some(8 * GB as i64), 8 * GB), Reading::Bytes(8 * GB));
+    }
+
+    #[test]
+    fn one_process_cannot_use_more_than_the_whole_card() {
+        // Seen on a real card: 5.5 GB for one process with 2.7 GB in use in total.
+        let limit = process_limit(8 * GB, Reading::Bytes(27 * GB / 10));
+        assert_eq!(plausible(Some(55 * GB as i64 / 10), limit), Reading::Unknown);
+        assert_eq!(plausible(Some(2 * GB as i64), limit), Reading::Bytes(2 * GB));
+        assert_eq!(process_limit(8 * GB, Reading::Bytes(8 * GB)), 8 * GB);
+        assert_eq!(process_limit(8 * GB, Reading::Unknown), 8 * GB);
     }
 
     #[test]
