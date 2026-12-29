@@ -5,6 +5,7 @@ pub mod extensions;
 mod gpu;
 pub mod icons;
 mod identity;
+pub(crate) use identity::image_path;
 pub(crate) mod ports;
 mod processes;
 mod ram;
@@ -85,7 +86,7 @@ fn from_wide(buf: &[u16]) -> String {
 }
 
 /// Closes a handle when dropped.
-struct Handle(windows::Win32::Foundation::HANDLE);
+pub(crate) struct Handle(pub(crate) windows::Win32::Foundation::HANDLE);
 
 impl Drop for Handle {
     fn drop(&mut self) {

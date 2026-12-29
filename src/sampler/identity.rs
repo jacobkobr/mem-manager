@@ -207,7 +207,7 @@ fn steam_game(path: &str) -> Option<String> {
     })
 }
 
-fn image_path(h: HANDLE) -> Option<String> {
+pub(crate) fn image_path(h: HANDLE) -> Option<String> {
     let mut buf = vec![0u16; 1024];
     loop {
         let mut len = buf.len() as u32;
