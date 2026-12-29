@@ -65,7 +65,7 @@ pub struct Start {
     pub quiet: bool,
     /// Only in the tray.
     pub hidden: bool,
-    /// Runs beside another Headroom. For tests.
+    /// Runs beside another mem-manager. For tests.
     pub separate: bool,
 }
 
@@ -79,12 +79,12 @@ pub fn run(start: Start) -> Result<(), Error> {
     host.failed.map_or(Ok(()), Err)
 }
 
-/// Shows why Headroom cannot start.
+/// Shows why mem-manager cannot start.
 pub fn fatal(why: &str) {
     use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MessageBoxW};
     use windows::core::{HSTRING, w};
     // SAFETY: both texts outlive the call.
-    unsafe { MessageBoxW(None, &HSTRING::from(why), w!("Headroom could not start"), MB_ICONERROR) };
+    unsafe { MessageBoxW(None, &HSTRING::from(why), w!("mem-manager could not start"), MB_ICONERROR) };
 }
 
 struct Host {
@@ -188,7 +188,7 @@ impl Host {
 impl Live {
     fn open(events: &ActiveEventLoop, proxy: &EventLoopProxy<Message>, start: Start) -> Result<Self, Error> {
         let mut look = Window::default_attributes()
-            .with_title("Headroom")
+            .with_title("mem-manager")
             .with_inner_size(LogicalSize::new(460.0, 680.0))
             .with_min_inner_size(LogicalSize::new(360.0, 420.0))
             .with_window_icon(WindowIcon::from_rgba(mark::rgba(32), 32, 32).ok())
@@ -224,7 +224,7 @@ impl Live {
         let oldest = at.saturating_sub(u64::from(app.settings.keep_days) * 86_400);
         app.diagnostics = crate::model::diagnostics::Diagnostics::read(&store::read("baselines.json"), oldest, at);
         app.starts = native::starts_with_windows();
-        // Without a tray icon Headroom still works, and then closing it quits.
+        // Without a tray icon mem-manager still works, and then closing it quits.
         let tell = proxy.clone();
         let shell = Shell::start(move |e| drop(tell.send_event(Message::Shell(e)))).ok();
         let hidden = start.hidden && shell.is_some();

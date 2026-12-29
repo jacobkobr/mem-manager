@@ -1,8 +1,8 @@
-//! What Headroom does outside its own window: the tray icon, the shortcut that
+//! What mem-manager does outside its own window: the tray icon, the shortcut that
 //! works everywhere, and the button beside Task Manager's window buttons.
 //!
 //! Task Manager takes no add-ons, and nothing is put into it. The button is a small
-//! window of Headroom's own that is kept in a free spot of the title bar. It follows
+//! window of mem-manager's own that is kept in a free spot of the title bar. It follows
 //! Windows location events, with a timer for discovery and missed changes.
 
 use std::cell::{Cell, RefCell};
@@ -56,8 +56,8 @@ pub struct Shell {
     thread: Option<JoinHandle<()>>,
 }
 
-const CLASS: PCWSTR = w!("Headroom.Shell");
-const BUTTON: PCWSTR = w!("Headroom.Button");
+const CLASS: PCWSTR = w!("mem-manager.Shell");
+const BUTTON: PCWSTR = w!("mem-manager.Button");
 const TASK_MANAGER: PCWSTR = w!("TaskManagerWindow");
 
 const CHANGED: u32 = WM_APP + 1;
@@ -72,7 +72,7 @@ const AWAY: u32 = 500;
 const NEAR: u32 = 50;
 const DRAGGED: u32 = 10;
 
-/// Asks a running Headroom to show its window. False if there is none.
+/// Asks a running mem-manager to show its window. False if there is none.
 pub fn show_running() -> bool {
     // SAFETY: plain window calls. The other program may take the focus this one has.
     unsafe {
@@ -190,9 +190,9 @@ unsafe fn run(ready: impl FnOnce(HWND)) {
         let make = |style, class, title| {
             CreateWindowExW(style, class, title, WS_POPUP, 0, 0, 0, 0, None, None, Some(module.into()), None)
         };
-        let Ok(shell) = make(WS_EX_TOOLWINDOW, CLASS, w!("Headroom")) else { return };
+        let Ok(shell) = make(WS_EX_TOOLWINDOW, CLASS, w!("mem-manager")) else { return };
         let layered = WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
-        let Ok(button) = make(layered, BUTTON, w!("Open Headroom")) else { return };
+        let Ok(button) = make(layered, BUTTON, w!("Open mem-manager")) else { return };
         add_tooltip(button);
         HERE.with(|h| {
             h.shell.set(shell);
@@ -463,7 +463,7 @@ unsafe extern "system" fn on_button(window: HWND, message: u32, wide: WPARAM, lo
                 follow();
             }
             WM_LBUTTONUP => tell(Event::Show),
-            // It goes away with Headroom, not by itself.
+            // It goes away with mem-manager, not by itself.
             WM_CLOSE => {}
             _ => return DefWindowProcW(window, message, wide, long),
         }
@@ -472,7 +472,7 @@ unsafe extern "system" fn on_button(window: HWND, message: u32, wide: WPARAM, lo
 }
 
 unsafe fn add_tooltip(button: HWND) {
-    let mut text: Vec<u16> = "Open Headroom\0".encode_utf16().collect();
+    let mut text: Vec<u16> = "Open mem-manager\0".encode_utf16().collect();
     unsafe {
         let style = WS_POPUP | WINDOW_STYLE(TTS_ALWAYSTIP);
         // Not owned by the button, or it would lift the button above other windows.
@@ -538,7 +538,7 @@ unsafe fn tray(what: windows::Win32::UI::Shell::NOTIFY_ICON_MESSAGE) {
 unsafe fn menu(window: HWND) {
     unsafe {
         let Ok(menu) = CreatePopupMenu() else { return };
-        let _ = AppendMenuW(menu, MF_STRING, OPEN, w!("Open Headroom"));
+        let _ = AppendMenuW(menu, MF_STRING, OPEN, w!("Open mem-manager"));
         let _ = AppendMenuW(menu, MF_STRING, QUIT, w!("Quit"));
         let _ = SetMenuDefaultItem(menu, OPEN as u32, 0);
         let mut at = POINT::default();

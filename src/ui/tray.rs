@@ -17,7 +17,7 @@ impl Default for Tray {
     fn default() -> Self {
         Self {
             number: None,
-            tip: "Memory Monitor".into(),
+            tip: "mem-manager".into(),
         }
     }
 }
@@ -38,7 +38,7 @@ impl Tray {
         if app.failure.is_some() {
             return Self {
                 number: None,
-                tip: "Memory Monitor\nReadings unavailable".into(),
+                tip: "mem-manager\nReadings unavailable".into(),
             };
         }
         let Some(data) = app.data.as_ref() else {
@@ -88,7 +88,7 @@ impl Tray {
             TrayMode::Higher => TrayMode::Ram,
             m => m,
         };
-        let mut title = "Memory Monitor".to_owned();
+        let mut title = "mem-manager".to_owned();
         let number = match chosen {
             TrayMode::Ram | TrayMode::Gpu => {
                 let (name, level) = if chosen == TrayMode::Gpu {

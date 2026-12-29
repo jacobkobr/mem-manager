@@ -164,7 +164,7 @@ impl Activity {
 
     pub fn write(&self) -> String {
         let level = |l: Option<Level>| l.map_or("-".into(), |l| format!("{}/{}", l.used, l.total));
-        let mut out = String::from("headroom activity 1\n");
+        let mut out = String::from("mem-manager activity 1\n");
         for m in &self.moments {
             let f = [
                 "moment".into(),
@@ -204,7 +204,7 @@ impl Activity {
                 _ => {}
             }
         }
-        // Headroom was closed during these, so when they ended is not known. The
+        // mem-manager was closed during these, so when they ended is not known. The
         // last moment on record is the latest time they were seen.
         let last = out.moments.last().map_or(0, |m| m.at);
         for x in &mut out.incidents {

@@ -1,7 +1,7 @@
 //! Draws egui's output on the CPU.
 //!
 //! A graphics API costs 75 to 170 MB before the first pixel, plus some of the GPU
-//! memory Headroom is there to protect. This window is small and mostly still, so
+//! memory mem-manager is there to protect. This window is small and mostly still, so
 //! plain code is cheap enough, and it draws the same pixels on every PC.
 
 use std::collections::HashMap;

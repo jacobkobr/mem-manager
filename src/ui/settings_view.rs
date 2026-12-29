@@ -67,7 +67,7 @@ impl App {
         y += 34.0;
         rule(y);
         y += 34.0;
-        label(y, "Open Headroom with");
+        label(y, "Open mem-manager with");
         self.shortcut_field(ui, right, y);
         let problem = if self.refused {
             "Use two of Ctrl, Alt and Shift with a letter or digit"
@@ -139,7 +139,7 @@ impl App {
         let me = std::process::id();
         let own = d.apps.apps.iter().flat_map(|a| &a.parts).flat_map(|p| &p.members).find(|m| m.key.pid == me);
         if let Some(own) = own {
-            rows.insert(0, ("Headroom itself uses".into(), format::sum_text(Some(own.ram))));
+            rows.insert(0, ("mem-manager itself uses".into(), format::sum_text(Some(own.ram))));
         }
         for a in &d.adapters {
             let used = match a.dedicated_used {
@@ -195,7 +195,7 @@ impl App {
         let width = p.layout_no_wrap(text.clone(), theme::body(), colour).size().x + 24.0;
         let rect = Rect::from_min_max(pos2(right - width.ceil(), y - 14.0), pos2(right, y + 14.0));
         let r = ui.interact(rect, id, Sense::click());
-        r.widget_info(|| WidgetInfo::labeled(Role::Button, true, format!("Open Headroom with {text}")));
+        r.widget_info(|| WidgetInfo::labeled(Role::Button, true, format!("Open mem-manager with {text}")));
         if r.hovered() {
             p.rect_filled(rect, theme::RADIUS, pal.hover);
         }

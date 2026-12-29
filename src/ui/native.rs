@@ -68,7 +68,7 @@ pub fn is_in_front(window: isize) -> bool {
     unsafe { GetForegroundWindow().0 as isize == window }
 }
 
-/// Works only right after the user did something with Headroom, such as pressing
+/// Works only right after the user did something with mem-manager, such as pressing
 /// its shortcut. Windows keeps programs from taking the focus otherwise.
 pub fn bring_to_front(window: isize) {
     // SAFETY: a window that is gone only makes this fail.
@@ -82,7 +82,7 @@ fn start_command() -> Option<String> {
     Some(format!("\"{}\" --background", std::env::current_exe().ok()?.to_str()?))
 }
 
-/// Whether Windows starts this copy of Headroom.
+/// Whether Windows starts this copy of mem-manager.
 pub fn starts_with_windows() -> bool {
     is_listed(START)
 }
@@ -97,7 +97,7 @@ fn is_listed(key: PCWSTR) -> bool {
     // SAFETY: `bytes` is the size of the buffer.
     let found = unsafe {
         let to = Some(text.as_mut_ptr().cast());
-        RegGetValueW(HKEY_CURRENT_USER, key, w!("Headroom"), RRF_RT_REG_SZ, None, to, Some(&mut bytes))
+        RegGetValueW(HKEY_CURRENT_USER, key, w!("mem-manager"), RRF_RT_REG_SZ, None, to, Some(&mut bytes))
     };
     let len = text.iter().position(|c| *c == 0).unwrap_or(0);
     found.is_ok() && start_command().is_some_and(|c| c.encode_utf16().eq(text[..len].iter().copied()))
@@ -109,9 +109,9 @@ fn list(key: PCWSTR, on: bool) {
     unsafe {
         if on {
             let bytes = (command.len() as u32 + 1) * 2;
-            let _ = RegSetKeyValueW(HKEY_CURRENT_USER, key, w!("Headroom"), REG_SZ.0, Some(command.as_ptr().cast()), bytes);
+            let _ = RegSetKeyValueW(HKEY_CURRENT_USER, key, w!("mem-manager"), REG_SZ.0, Some(command.as_ptr().cast()), bytes);
         } else {
-            let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, key, w!("Headroom"));
+            let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, key, w!("mem-manager"));
         }
     }
 }
@@ -124,7 +124,7 @@ mod tests {
     /// In a key of its own, so that the real list is never touched.
     #[test]
     fn start_entry_is_added_and_removed() {
-        let key = w!("Software\\HeadroomTest");
+        let key = w!("Software\\mem-managerTest");
         assert!(!is_listed(key));
         list(key, true);
         assert!(is_listed(key));
