@@ -7,6 +7,7 @@ pub mod format;
 pub mod gpu;
 pub mod group;
 pub mod history;
+pub mod ports;
 pub mod recording;
 pub mod role;
 pub mod settings;

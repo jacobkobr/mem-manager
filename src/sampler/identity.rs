@@ -149,8 +149,12 @@ fn drives() -> Vec<(String, String)> {
         .collect()
 }
 
-/// Reads the launch flags and keeps only what kind of helper they describe.
 fn role(h: HANDLE) -> Role {
+    command_line(h).as_deref().map(Role::from_command_line).unwrap_or(Role::Main)
+}
+
+/// Only derive short labels in memory. Never log or persist launch arguments.
+pub(super) fn command_line(h: HANDLE) -> Option<String> {
     let mut buf = vec![0u64; 512];
     for _ in 0..2 {
         let mut needed = 0u32;
@@ -167,10 +171,10 @@ fn role(h: HANDLE) -> Role {
             if status.is_ok() {
                 let text = buf.as_ptr().cast::<UNICODE_STRING>().read();
                 if text.Buffer.is_null() {
-                    return Role::Main;
+                    return None;
                 }
                 let text = std::slice::from_raw_parts(text.Buffer.0, usize::from(text.Length) / 2);
-                return Role::from_command_line(&String::from_utf16_lossy(text));
+                return Some(String::from_utf16_lossy(text));
             }
         }
         if needed as usize <= buf.len() * 8 {
@@ -178,7 +182,7 @@ fn role(h: HANDLE) -> Role {
         }
         buf.resize((needed as usize).div_ceil(8), 0);
     }
-    Role::Main
+    None
 }
 
 /// The name Steam shows for a game, from the manifest beside its folder.
