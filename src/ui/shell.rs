@@ -24,12 +24,12 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     TRACKMOUSEEVENT, TrackMouseEvent, UnregisterHotKey, VK_LBUTTON,
 };
 use windows::Win32::UI::Shell::{
-    NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW, Shell_NotifyIconW,
+    NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW, Shell_NotifyIconW,
 };
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{PCWSTR, PWSTR, w};
 
-use super::{mark, native};
+use super::{mark, native, tray::Tray};
 use crate::model::shortcut::Shortcut;
 
 /// What the user asked for out there.
@@ -52,6 +52,7 @@ pub struct Wanted {
 pub struct Shell {
     window: isize,
     wanted: Arc<Mutex<Wanted>>,
+    summary: Arc<Mutex<Tray>>,
     thread: Option<JoinHandle<()>>,
 }
 
@@ -62,6 +63,7 @@ const TASK_MANAGER: PCWSTR = w!("TaskManagerWindow");
 const CHANGED: u32 = WM_APP + 1;
 const TRAY: u32 = WM_APP + 2;
 const SHOW: u32 = WM_APP + 3;
+const REFRESH_TRAY: u32 = WM_APP + 4;
 const OPEN: usize = 1;
 const QUIT: usize = 2;
 
@@ -87,9 +89,12 @@ impl Shell {
         let wanted = Arc::new(Mutex::new(Wanted::default()));
         let (send, window) = std::sync::mpsc::channel();
         let theirs = wanted.clone();
+        let summary = Arc::new(Mutex::new(Tray::default()));
+        let shared = summary.clone();
         let thread = std::thread::Builder::new().name("shell".into()).spawn(move || {
             HERE.with(|h| {
                 *h.wanted.borrow_mut() = theirs;
+                *h.summary.borrow_mut() = shared;
                 *h.tell.borrow_mut() = Some(Box::new(tell));
             });
             // SAFETY: the windows are made and used on this thread only.
@@ -100,7 +105,7 @@ impl Shell {
             }
         })?;
         let window = window.recv().map_err(|_| std::io::Error::last_os_error())?;
-        Ok(Self { window, wanted, thread: Some(thread) })
+        Ok(Self { window, wanted, summary, thread: Some(thread) })
     }
 
     pub fn want(&self, wanted: Wanted) {
@@ -108,6 +113,14 @@ impl Shell {
         if *now != wanted {
             *now = wanted;
             self.post(CHANGED);
+        }
+    }
+
+    pub fn update_tray(&self, summary: Tray) {
+        let mut current = self.summary.lock().unwrap_or_else(|e| e.into_inner());
+        if *current != summary {
+            *current = summary;
+            self.post(REFRESH_TRAY);
         }
     }
 
@@ -134,6 +147,8 @@ type Tell = Box<dyn Fn(Event)>;
 #[derive(Default)]
 struct Here {
     wanted: RefCell<Arc<Mutex<Wanted>>>,
+    summary: RefCell<Arc<Mutex<Tray>>>,
+    last_icon: RefCell<Option<(i32, Option<String>)>>,
     tell: RefCell<Option<Tell>>,
     shell: Cell<HWND>,
     button: Cell<HWND>,
@@ -199,6 +214,7 @@ unsafe extern "system" fn on_shell(window: HWND, message: u32, wide: WPARAM, lon
     unsafe {
         match message {
             CHANGED => apply(window),
+            REFRESH_TRAY | WM_DISPLAYCHANGE | WM_DPICHANGED => tray(NIM_MODIFY),
             SHOW => tell(Event::Show),
             WM_HOTKEY => tell(Event::Toggle),
             WM_TIMER => follow(),
@@ -481,22 +497,39 @@ unsafe fn tray(what: windows::Win32::UI::Shell::NOTIFY_ICON_MESSAGE) {
             cbSize: size_of::<NOTIFYICONDATAW>() as u32,
             hWnd: HERE.with(|h| h.shell.get()),
             uID: 1,
-            uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP,
+            uFlags: NIF_MESSAGE | NIF_TIP,
             uCallbackMessage: TRAY,
             ..Default::default()
         };
-        for (to, unit) in data.szTip.iter_mut().zip("Headroom".encode_utf16()) {
+        if what == NIM_DELETE {
+            let _ = Shell_NotifyIconW(what, &data);
+            return;
+        }
+        let summary = HERE.with(|h| h.summary.borrow().lock().unwrap_or_else(|e| e.into_inner()).clone());
+        for (to, unit) in data.szTip.iter_mut().take(127).zip(summary.tip.encode_utf16()) {
             *to = unit;
         }
         let side = GetSystemMetrics(SM_CXSMICON).max(16);
-        let mut bgra = mark::rgba(side as u32);
+        let key = (side, summary.number);
+        let same = HERE.with(|h| h.last_icon.borrow().as_ref() == Some(&key));
+        // A changed tooltip alone doesn't require a new HICON.
+        if what == NIM_MODIFY && same && Shell_NotifyIconW(what, &data).as_bool() {
+            return;
+        }
+        let mut bgra = match &key.1 {
+            Some(n) => super::tray::rgba(side as u32, n),
+            None => mark::rgba(side as u32),
+        };
         bgra.as_chunks_mut::<4>().0.iter_mut().for_each(|p| p.swap(0, 2));
         // One bit per pixel, rows filled up to 16. The alpha above is what counts.
         let mask = vec![0u8; ((side + 15) / 16 * 2 * side) as usize];
         let icon = CreateIcon(None, side, side, 1, 32, mask.as_ptr(), bgra.as_ptr());
-        data.hIcon = icon.as_ref().copied().unwrap_or_default();
-        let _ = Shell_NotifyIconW(what, &data);
         if let Ok(icon) = icon {
+            data.hIcon = icon;
+            data.uFlags |= NIF_ICON;
+            let sent = Shell_NotifyIconW(what, &data).as_bool()
+                || (what == NIM_MODIFY && Shell_NotifyIconW(NIM_ADD, &data).as_bool());
+            HERE.with(|h| *h.last_icon.borrow_mut() = sent.then_some(key));
             let _ = DestroyIcon(icon);
         }
     }

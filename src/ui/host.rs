@@ -262,11 +262,15 @@ impl Live {
         match message {
             Message::Reading(data) => {
                 self.app.receive(*data);
+                self.refresh_tray();
                 if self.saved.elapsed() > SAVE_EVERY {
                     self.save();
                 }
             }
-            Message::Failed(why) => self.app.failure = Some(why),
+            Message::Failed(why) => {
+                self.app.failure = Some(why);
+                self.refresh_tray();
+            }
             Message::Icon(app, icon) => self.app.set_icon(&self.ctx, &app, icon),
             Message::Shell(e) => match e {
                 shell::Event::Show => self.show(),
@@ -322,6 +326,12 @@ impl Live {
         }
     }
 
+    fn refresh_tray(&self) {
+        if let Some(shell) = &self.shell {
+            shell.update_tray(super::tray::Tray::from_app(&self.app));
+        }
+    }
+
     fn tell_shell(&self) {
         if let Some(shell) = &self.shell {
             // While new keys are being chosen, the old ones must reach the window.
@@ -341,6 +351,7 @@ impl Live {
         let input = self.input.take_egui_input(&self.window);
         let app = &mut self.app;
         let before = app.view;
+        let tray_source = (app.settings.tray, app.gpu);
         let mut out = self.ctx.run_ui(input, |ui| app.ui(ui));
         if before != app.view && self.visible {
             let _ = self.ask.send(Ask::Ports(app.view == super::View::Ports));
@@ -360,6 +371,9 @@ impl Live {
 
         for action in std::mem::take(&mut self.app.actions) {
             self.act(action);
+        }
+        if tray_source != (self.app.settings.tray, self.app.gpu) {
+            self.refresh_tray();
         }
         self.tell_shell();
         if let Some(view) = out.viewport_output.get(&egui::ViewportId::ROOT) {
@@ -387,6 +401,7 @@ impl Live {
                 self.app.activity = Activity::default();
                 self.app.diagnostics = Default::default();
                 self.app.history = History::default();
+                self.refresh_tray();
                 self.save();
             }
         }

@@ -13,6 +13,7 @@ mod settings_view;
 mod shell;
 mod store;
 pub mod theme;
+mod tray;
 mod widgets;
 
 pub use app::{Action, App, Data, Env, View};

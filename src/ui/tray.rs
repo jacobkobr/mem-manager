@@ -1,0 +1,298 @@
+//! A compact summary for the Windows notification area. No extra sampling.
+use super::App;
+use crate::model::activity::{Level, Levels};
+use crate::model::format::size_text;
+use crate::model::settings::TrayMode;
+
+const GB: f64 = (1u64 << 30) as f64;
+const TIP_LEN: usize = 127; // NOTIFYICONDATAW.szTip includes a final NUL.
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Tray {
+    pub number: Option<String>,
+    pub tip: String,
+}
+
+impl Default for Tray {
+    fn default() -> Self {
+        Self {
+            number: None,
+            tip: "Memory Monitor".into(),
+        }
+    }
+}
+
+fn percent(level: Level) -> u64 {
+    ((1.0 - level.free_share()) * 100.).round() as u64
+}
+
+fn usage(name: &str, level: Option<Level>) -> String {
+    match level.filter(|l| l.total > 0) {
+        Some(l) => format!("{name}  {:.1} / {:.1} GB", l.used as f64 / GB, l.total as f64 / GB),
+        None => format!("{name}  unavailable"),
+    }
+}
+
+impl Tray {
+    pub fn from_app(app: &App) -> Self {
+        if app.failure.is_some() {
+            return Self {
+                number: None,
+                tip: "Memory Monitor\nReadings unavailable".into(),
+            };
+        }
+        let Some(data) = app.data.as_ref() else {
+            return Self::default();
+        };
+        let mut tray = Self::summary(app.settings.tray, app.levels_of(data));
+        // Compare the same app across a full rolling window. Do not mistake a
+        // missing reading, restart or resume after sleep for an increase.
+        let change = data
+            .apps
+            .apps
+            .iter()
+            .filter_map(|a| {
+                if a.ram.unknown != 0 || a.is_windows {
+                    return None;
+                }
+                let points = app.history.of(&a.id);
+                let first = points.first()?;
+                let elapsed = data.at.checked_sub(first.at)?;
+                let started = (a.started / 10_000_000).checked_sub(11_644_473_600)?;
+                let gain = a.ram.bytes.checked_sub(first.ram)?;
+                if gain < 64 << 20
+                    || !(590..=605).contains(&elapsed)
+                    || started > first.at
+                    || points.iter().any(|p| !p.ram_complete)
+                    || points.windows(2).any(|w| w[1].at - w[0].at > 20)
+                    || data.at.checked_sub(points.last()?.at)? > 20
+                {
+                    return None;
+                }
+                Some((&a.name, gain))
+            })
+            .max_by_key(|(_, gain)| *gain);
+        if let Some((name, gain)) = change {
+            tray.add_change(name, gain);
+        }
+        tray
+    }
+
+    fn summary(mode: TrayMode, levels: Levels) -> Self {
+        let ram = (levels.ram.total > 0).then_some(levels.ram);
+        let gpu = levels.gpu.filter(|g| g.total > 0);
+        let chosen = match mode {
+            TrayMode::Higher if gpu.is_some_and(|g| ram.is_none_or(|r| g.free_share() < r.free_share())) => {
+                TrayMode::Gpu
+            }
+            TrayMode::Higher => TrayMode::Ram,
+            m => m,
+        };
+        let mut title = "Memory Monitor".to_owned();
+        let number = match chosen {
+            TrayMode::Ram | TrayMode::Gpu => {
+                let (name, level) = if chosen == TrayMode::Gpu {
+                    ("VRAM", gpu)
+                } else {
+                    ("RAM", ram)
+                };
+                level.map(|l| {
+                    let n = percent(l);
+                    title += &format!(" · {name} {n}%");
+                    n.to_string()
+                })
+            }
+            TrayMode::Free => ram.and_then(|r| {
+                let gb = r.free() as f64 / GB;
+                title += &format!(" · {} free", size_text(r.free()));
+                let text = if gb < 9.95 {
+                    format!("{gb:.1}")
+                } else {
+                    format!("{gb:.0}")
+                };
+                (text.len() <= 3).then_some(text)
+            }),
+            _ => None,
+        };
+        let tip = format!(
+            "{title}\n{}\n{}\n{}",
+            usage("RAM", ram),
+            usage("VRAM", gpu),
+            usage("Commit", Some(levels.commit))
+        );
+        Self { number, tip }
+    }
+
+    fn add_change(&mut self, name: &str, gain: u64) {
+        let suffix = format!(" +{} in 10 min", size_text(gain));
+        let room = TIP_LEN.saturating_sub(self.tip.encode_utf16().count() + suffix.len() + 1);
+        if room < 4 {
+            return;
+        }
+        let mut label = String::new();
+        let mut remaining = room;
+        for c in name.chars().filter(|c| !c.is_control()) {
+            if c.len_utf16() > remaining {
+                if remaining == 0 {
+                    label.pop();
+                }
+                label.push('…');
+                break;
+            }
+            label.push(c);
+            remaining -= c.len_utf16();
+        }
+        if !label.is_empty() {
+            self.tip += &format!("\n{label}{suffix}");
+        }
+    }
+}
+
+// A pixel-aligned face stays readable even in a 16 px notification slot.
+// Each row is a five-bit mask. Narrow digits allow three figures at 100%.
+const DIGITS: [[u8; 7]; 10] = [
+    [14, 17, 17, 17, 17, 17, 14],
+    [4, 12, 4, 4, 4, 4, 14],
+    [14, 17, 1, 2, 4, 8, 31],
+    [30, 1, 1, 14, 1, 1, 30],
+    [2, 6, 10, 18, 31, 2, 2],
+    [31, 16, 16, 30, 1, 1, 30],
+    [14, 16, 16, 30, 17, 17, 14],
+    [31, 1, 2, 4, 8, 8, 8],
+    [14, 17, 17, 14, 17, 17, 14],
+    [14, 17, 17, 15, 1, 1, 14],
+];
+
+// Narrow variants preserve the middle strokes at 100% and on large-RAM PCs.
+const NARROW: [[u8; 7]; 10] = [
+    [6, 9, 9, 9, 9, 9, 6],
+    [2, 6, 2, 2, 2, 2, 7],
+    [6, 9, 1, 2, 4, 8, 15],
+    [14, 1, 1, 6, 1, 1, 14],
+    [2, 6, 10, 10, 15, 2, 2],
+    [15, 8, 8, 14, 1, 1, 14],
+    [6, 8, 8, 14, 9, 9, 6],
+    [15, 1, 2, 2, 4, 4, 4],
+    [6, 9, 9, 6, 9, 9, 6],
+    [6, 9, 9, 7, 1, 1, 6],
+];
+
+pub(super) fn rgba(side: u32, number: &str) -> Vec<u8> {
+    let n = side as usize;
+    let mut pixels = vec![0; n * n * 4];
+    let radius = (n as f32 * 0.2).round() as usize;
+    for y in 0..n {
+        for x in 0..n {
+            let dx = radius.saturating_sub(x.min(n - 1 - x));
+            let dy = radius.saturating_sub(y.min(n - 1 - y));
+            if dx * dx + dy * dy <= radius * radius + radius {
+                let at = (y * n + x) * 4;
+                pixels[at..at + 4].copy_from_slice(&[9, 100, 115, 255]);
+            }
+        }
+    }
+    let gap = if number.len() == 2 { n / 8 } else { n / 16 };
+    let decimal = number.contains('.');
+    let digits = number.len() - usize::from(decimal);
+    let space = gap * (number.len() - 1) + if decimal { gap } else { 0 };
+    let width = ((n - 2 * (n / 16) - space) / digits).min(n * 3 / 8);
+    let height = n * 5 / 8;
+    let mut x = (n - (width * digits + space)) / 2;
+    let top = (n - height) / 2;
+    for ch in number.bytes() {
+        let dot = ch == b'.';
+        let w = if dot { gap } else { width };
+        for row in 0..height {
+            for col in 0..w {
+                let on = if dot {
+                    row >= height - 2 * gap
+                } else {
+                    let digit = (ch - b'0') as usize;
+                    let band = (row * 7 + 3) / height;
+                    if w == 4 {
+                        NARROW[digit][band] & (8 >> col) != 0
+                    } else {
+                        let bit = (col * 5 + 2) / w;
+                        DIGITS[digit][band] & (16 >> bit) != 0
+                    }
+                };
+                if on {
+                    let at = ((top + row) * n + x + col) * 4;
+                    pixels[at..at + 4].copy_from_slice(&[255; 4]);
+                }
+            }
+        }
+        x += w + gap;
+    }
+    pixels
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample() -> Levels {
+        Levels {
+            ram: Level {
+                used: 24 << 30,
+                total: 32 << 30,
+            },
+            gpu: Some(Level {
+                used: 7 << 30,
+                total: 8 << 30,
+            }),
+            commit: Level {
+                used: 31 << 30,
+                total: 48 << 30,
+            },
+        }
+    }
+
+    #[test]
+    fn modes_use_the_same_readings_as_the_window() {
+        let mut levels = sample();
+        for (mode, value) in [
+            (TrayMode::Ram, Some("75")),
+            (TrayMode::Gpu, Some("88")),
+            (TrayMode::Higher, Some("88")),
+            (TrayMode::Free, Some("8.0")),
+            (TrayMode::Icon, None),
+        ] {
+            let tray = Tray::summary(mode, levels);
+            assert_eq!(tray.number.as_deref(), value);
+            assert!(tray.tip.contains("RAM  24.0 / 32.0 GB"));
+            assert!(tray.tip.contains("VRAM  7.0 / 8.0 GB"));
+            assert!(tray.tip.contains("Commit  31.0 / 48.0 GB"));
+        }
+        levels.gpu = None;
+        let gpu = Tray::summary(TrayMode::Gpu, levels);
+        assert!(gpu.number.is_none());
+        assert!(gpu.tip.contains("VRAM  unavailable"));
+        assert_eq!(Tray::summary(TrayMode::Higher, levels).number.as_deref(), Some("75"));
+        levels.ram.used = levels.ram.total;
+        assert_eq!(Tray::summary(TrayMode::Ram, levels).number.as_deref(), Some("100"));
+    }
+
+    #[test]
+    fn tip_preserves_values_and_leaves_room_for_the_terminator() {
+        let mut tray = Tray::summary(TrayMode::Higher, sample());
+        let before = tray.tip.clone();
+        tray.add_change(&"a\n\u{1f600}".repeat(100), 512 << 20);
+        assert!(tray.tip.starts_with(&before));
+        assert_eq!(tray.tip.lines().count(), 5);
+        assert!(tray.tip.ends_with("+512 MB in 10 min"));
+        assert!(tray.tip.encode_utf16().count() <= TIP_LEN);
+    }
+
+    #[test]
+    fn numbers_fit_small_and_scaled_icons() {
+        for side in [16, 20, 24, 28, 32, 40, 48, 64] {
+            for value in ["0", "9", "11", "75", "99", "100", "256", "0.3", "9.9"] {
+                let image = rgba(side, value);
+                assert_eq!(image.len(), (side * side * 4) as usize);
+                assert!(image.as_chunks::<4>().0.contains(&[255; 4]));
+                assert!(image.as_chunks::<4>().0.iter().any(|p| p[3] == 0));
+            }
+        }
+    }
+}

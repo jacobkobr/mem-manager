@@ -188,7 +188,7 @@ impl App {
         self.adapter_of(self.data.as_ref()?)
     }
 
-    fn levels_of(&self, data: &Data) -> Levels {
+    pub(super) fn levels_of(&self, data: &Data) -> Levels {
         Levels::new(&data.ram, self.adapter_of(data).map(|a| (a.dedicated_capacity, a.dedicated_used)))
     }
 
