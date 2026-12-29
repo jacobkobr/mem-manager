@@ -13,3 +13,4 @@ pub mod theme;
 mod widgets;
 
 pub use app::{Action, App, Data, Env, View};
+pub use list::extension_icon;

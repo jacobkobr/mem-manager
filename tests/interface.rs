@@ -224,3 +224,23 @@ fn a_still_window_does_not_keep_drawing() {
     }
     assert!(busy.is_empty(), "{} places, such as {:?}", busy.len(), &busy[..busy.len().min(12)]);
 }
+
+#[test]
+fn extensions_show_names_once_known_and_say_how_until_then() {
+    let mut t = Test::new();
+    t.receive(&desktop(), 1000);
+    t.click("Google Chrome");
+    t.click("Extensions");
+    let hint = "For names, press Shift+Esc in Chrome and pick All tasks";
+    assert!(t.find("Unnamed extension").is_some() && t.find(hint).is_some());
+
+    let mut data = (**t.app.data.as_ref().unwrap()).clone();
+    let chrome = data.apps.apps.iter_mut().find(|a| a.is_chrome()).unwrap();
+    for (i, m) in chrome.parts.iter_mut().filter(|p| p.label == "Extensions").flat_map(|p| &mut p.members).enumerate() {
+        m.name = format!("Extension number {i}");
+    }
+    t.app.receive(data);
+    t.frame(vec![]);
+    assert!(t.find("Extension number 0").is_some());
+    assert!(t.find("Unnamed extension").is_none() && t.find(hint).is_none());
+}

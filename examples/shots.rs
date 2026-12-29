@@ -14,7 +14,7 @@ use headroom::model::settings::{Settings, Theme};
 use headroom::model::snapshot::{Reading, Snapshot};
 use headroom::sampler::icons;
 use headroom::ui::raster::{Canvas, Raster};
-use headroom::ui::{App, Data, Env, View, theme};
+use headroom::ui::{App, Data, Env, View, extension_icon, theme};
 
 /// Shortly after the recording was made.
 const NOW: u64 = 1_798_528_114;
@@ -135,6 +135,26 @@ fn data(snap: &Snapshot, at: u64) -> Data {
     }
 }
 
+/// Chrome open at its extensions, before and after their names are known.
+fn extensions(stage: &mut Stage, known: bool) {
+    let mut data = (**stage.app.data.as_ref().unwrap()).clone();
+    let chrome = data.apps.apps.iter_mut().find(|a| a.is_chrome()).unwrap();
+    let id = chrome.id.clone();
+    if known {
+        let names = ["ChatGPT", "Volume Master", "An extension with a name that is far too long to fit in here", "SingleFile, uBlock Origin"];
+        let parts = chrome.parts.iter_mut().filter(|p| p.label == "Extensions");
+        for (m, name) in parts.flat_map(|p| &mut p.members).zip(names) {
+            m.name = name.into();
+            m.extension = Some(name.into());
+            let path = r"C:\Program Files\Google\Chrome\Application\chrome.exe";
+            stage.app.set_icon(&stage.ctx, &extension_icon(name), icons::load(path, 28));
+        }
+    }
+    stage.app.receive(data);
+    stage.app.show(&id, "Extensions");
+    stage.settle();
+}
+
 /// Ten minutes in which most apps wobble a little and Discord keeps growing.
 fn live(stage: &mut Stage, snap: &Snapshot) {
     for step in 0..=120u64 {
@@ -216,6 +236,8 @@ fn main() {
             s.click(200.0, 260.0);
             s.point(330.0, 330.0);
         })),
+        ("extensions-hint", vec2(460.0, 760.0), 1.0, true, Box::new(|s| extensions(s, false))),
+        ("extensions", vec2(460.0, 760.0), 1.5, false, Box::new(|s| extensions(s, true))),
         ("open-dark", vec2(460.0, 760.0), 1.0, true, Box::new(|s| {
             s.click(200.0, 298.0);
         })),

@@ -182,6 +182,12 @@ impl App {
         self.icons.insert(app.into(), texture);
     }
 
+    /// Opens an app at one of its parts.
+    pub fn show(&mut self, app: &str, part: &str) {
+        self.open.insert(app.into());
+        self.open_parts.insert((app.into(), part.into()));
+    }
+
     pub fn has_icon(&self, app: &str) -> bool {
         self.icons.contains_key(app)
     }
@@ -194,7 +200,12 @@ impl App {
         if app.is_windows {
             return windows_mark(ui.painter(), centre, colour);
         }
-        match self.icons.get(&app.id) {
+        self.draw_image(ui, &app.id, centre, size, colour);
+    }
+
+    /// An icon by its name, or a plain one while there is none.
+    pub(super) fn draw_image(&self, ui: &Ui, name: &str, centre: Pos2, size: f32, colour: Color32) {
+        match self.icons.get(name) {
             Some(Some(texture)) => {
                 // On whole pixels, so that icons stay sharp.
                 let scale = ui.ctx().pixels_per_point();
