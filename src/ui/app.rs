@@ -70,6 +70,7 @@ pub struct App {
     /// Set when readings fail, with the reason.
     pub failure: Option<String>,
     pub history: History,
+    pub diagnostics: crate::model::diagnostics::Diagnostics,
     pub activity: Activity,
     pub actions: Vec<Action>,
     pub pal: Palette,
@@ -118,6 +119,7 @@ impl App {
             data: None,
             failure: None,
             history: History::default(),
+            diagnostics: Default::default(),
             activity,
             actions: Vec::new(),
             pal: theme::LIGHT,
@@ -163,6 +165,7 @@ impl App {
         let levels = self.levels_of(&data);
         self.history.add(data.at, &data.apps, gpu);
         self.history.settle();
+        self.diagnostics.add(data.at, &data.apps);
         self.activity.add(data.at, &levels, &data.apps, gpu, f64::from(self.settings.low) / 100.0);
         self.data = Some(Arc::new(data));
         self.arrange(&levels);

@@ -9,12 +9,12 @@ fn folder() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Headroom"))
 }
 
-fn read(name: &str) -> String {
+pub(super) fn read(name: &str) -> String {
     folder().and_then(|f| std::fs::read_to_string(f.join(name)).ok()).unwrap_or_default()
 }
 
 /// Writes a new file first, so that a crash cannot leave half of one.
-fn write(name: &str, text: &str) -> std::io::Result<()> {
+pub(super) fn write(name: &str, text: &str) -> std::io::Result<()> {
     let folder = folder().ok_or(std::io::ErrorKind::NotFound)?;
     std::fs::create_dir_all(&folder)?;
     let new = folder.join(format!("{name}.new"));
