@@ -219,6 +219,9 @@ impl Live {
 
         let env = Env { clock: clock::read(), dark: native::dark(), motion: native::motion() };
         let mut app = App::new(env, store::settings(), store::activity());
+        let at = now();
+        let oldest = at.saturating_sub(u64::from(app.settings.keep_days) * 86_400);
+        app.diagnostics = crate::model::diagnostics::Diagnostics::read(&store::read("baselines.json"), oldest, at);
         app.starts = native::starts_with_windows();
         // Without a tray icon Headroom still works, and then closing it quits.
         let tell = proxy.clone();
@@ -377,6 +380,7 @@ impl Live {
             }
             Action::ClearActivity => {
                 self.app.activity = Activity::default();
+                self.app.diagnostics = Default::default();
                 self.app.history = History::default();
                 self.save();
             }
@@ -424,6 +428,8 @@ impl Live {
         self.saved = Instant::now();
         let oldest = now().saturating_sub(u64::from(self.app.settings.keep_days) * 86_400);
         self.app.activity.forget_before(oldest);
+        self.app.diagnostics.forget_before(oldest);
+        let _ = store::write("baselines.json", &self.app.diagnostics.write());
         let _ = store::save_activity(&self.app.activity);
         if !self.window.is_maximized() && self.window.is_minimized() != Some(true)
             && let Ok(at) = self.window.outer_position()
@@ -475,6 +481,7 @@ fn read(asked: &Receiver<Ask>, window: &EventLoopProxy<Message>) {
             }
         };
         let mut apps = group(&snap);
+        apps.windows = crate::sampler::visible_processes();
         extensions.name(&mut apps);
         let members = apps.apps.iter().flat_map(|a| &a.parts).flat_map(|p| &p.members);
         let shown: HashSet<String> = members.filter_map(|m| m.extension.clone()).collect();

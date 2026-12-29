@@ -11,6 +11,29 @@ mod services;
 
 use crate::model::snapshot::{Process, Snapshot};
 
+/// Presence is evidence of a window, never proof of interaction. Keep no titles.
+pub(crate) fn visible_processes() -> Option<std::collections::HashSet<u32>> {
+    use std::collections::HashSet;
+    use windows::Win32::Foundation::{HWND, LPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowThreadProcessId, IsWindowVisible};
+    use windows::core::BOOL;
+
+    unsafe extern "system" fn visit(window: HWND, data: LPARAM) -> BOOL {
+        // SAFETY: EnumWindows calls synchronously with our live, exclusive set.
+        unsafe {
+            let mut pid = 0;
+            if IsWindowVisible(window).as_bool() && GetWindowThreadProcessId(window, Some(&mut pid)) != 0 {
+                (*(data.0 as *mut HashSet<u32>)).insert(pid);
+            }
+        }
+        BOOL::from(true)
+    }
+    let mut pids = HashSet::new();
+    // SAFETY: the callback does not retain the pointer.
+    unsafe { EnumWindows(Some(visit), LPARAM(&raw mut pids as isize)) }.ok()?;
+    Some(pids)
+}
+
 pub struct Sampler {
     gpu: gpu::GpuSampler,
     identities: identity::Identities,
@@ -35,6 +58,7 @@ impl Sampler {
             .zip(ids)
             .map(|(p, id)| Process {
                     key: p.key,
+                    cpu_ticks: p.cpu_ticks,
                     parent_pid: p.parent_pid,
                     name: p.name,
                     id,

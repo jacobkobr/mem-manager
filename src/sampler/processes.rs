@@ -28,6 +28,7 @@ use crate::model::snapshot::{ProcessKey, Reading};
 
 #[derive(Debug)]
 pub struct RawProcess {
+    pub cpu_ticks: Option<u64>,
     pub key: ProcessKey,
     pub parent_pid: u32,
     pub name: String,
@@ -105,6 +106,7 @@ fn read_native() -> Result<Vec<RawProcess>> {
         };
         out.push(RawProcess {
             key: ProcessKey { pid, started: extra.created as u64 },
+            cpu_ticks: extra.kernel_time.checked_add(extra.user_time).and_then(|n| n.try_into().ok()),
             parent_pid: info.Reserved2 as usize as u32,
             name,
             private_ws: u64::try_from(extra.private_working_set).map_or(Reading::Unknown, Reading::Bytes),
@@ -127,10 +129,11 @@ fn read_documented() -> Result<Vec<RawProcess>> {
     // SAFETY: `entry` carries its correct size, as the call requires.
     unsafe { Process32FirstW(snapshot.0, &mut entry)? };
     loop {
-        let (started, [private_ws, working_set, commit]) = inspect(entry.th32ProcessID);
+        let (started, cpu_ticks, [private_ws, working_set, commit]) = inspect(entry.th32ProcessID);
         out.push(RawProcess {
             key: ProcessKey { pid: entry.th32ProcessID, started },
             parent_pid: entry.th32ParentProcessID,
+            cpu_ticks,
             name: from_wide(&entry.szExeFile),
             private_ws,
             working_set,
@@ -144,11 +147,11 @@ fn read_documented() -> Result<Vec<RawProcess>> {
     Ok(out)
 }
 
-/// Start time, then private working set, working set and commit of one process.
-fn inspect(pid: u32) -> (u64, [Reading; 3]) {
+/// Start time, CPU time, then private working set, working set and commit of one process.
+fn inspect(pid: u32) -> (u64, Option<u64>, [Reading; 3]) {
     // SAFETY: asks for the lowest access that works.
     let Ok(h) = (unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }) else {
-        return (0, [Reading::Unknown; 3]);
+        return (0, None, [Reading::Unknown; 3]);
     };
     let h = Handle(h);
     let (mut created, mut a, mut b, mut c) = <(FILETIME, FILETIME, FILETIME, FILETIME)>::default();
@@ -157,13 +160,14 @@ fn inspect(pid: u32) -> (u64, [Reading; 3]) {
     // SAFETY: all outputs are ours, and `size` tells Windows which version of the
     // structure it is filling in.
     unsafe {
-        let started = match GetProcessTimes(h.0, &mut created, &mut a, &mut b, &mut c) {
-            Ok(()) => (u64::from(created.dwHighDateTime) << 32) | u64::from(created.dwLowDateTime),
-            Err(_) => 0,
+        let ticks = |t: FILETIME| (u64::from(t.dwHighDateTime) << 32) | u64::from(t.dwLowDateTime);
+        let (started,cpu) = match GetProcessTimes(h.0, &mut created, &mut a, &mut b, &mut c) {
+            Ok(()) => (ticks(created), ticks(b).checked_add(ticks(c))),
+            Err(_) => (0, None),
         };
         let ok = K32GetProcessMemoryInfo(h.0, (&raw mut mem).cast::<PROCESS_MEMORY_COUNTERS>(), size).as_bool();
         let read = [mem.PrivateWorkingSetSize, mem.WorkingSetSize, mem.PrivateUsage];
-        (started, read.map(|n| if ok { Reading::Bytes(n as u64) } else { Reading::Unknown }))
+        (started, cpu, read.map(|n| if ok { Reading::Bytes(n as u64) } else { Reading::Unknown }))
     }
 }
 
@@ -182,6 +186,7 @@ mod tests {
         assert_eq!(a.key, b.key);
         assert_eq!(a.parent_pid, b.parent_pid);
         assert_eq!(a.name, b.name);
+        assert!(a.cpu_ticks.unwrap() <= b.cpu_ticks.unwrap());
         for (x, y) in [(a.private_ws, b.private_ws), (a.working_set, b.working_set), (a.commit, b.commit)] {
             let (Reading::Bytes(x), Reading::Bytes(y)) = (x, y) else {
                 panic!("both should be readable: {a:?} {b:?}");

@@ -29,6 +29,7 @@ pub struct Identity {
     pub path: Option<String>,
     /// Product name and file description from the executable's version information.
     pub product: Option<String>,
+    pub version: Option<String>,
     pub description: Option<String>,
     /// Package family name, for Store apps.
     pub package: Option<String>,
@@ -41,6 +42,8 @@ pub struct Identity {
 
 #[derive(Clone, Debug)]
 pub struct Process {
+    /// Cumulative kernel and user CPU time, in 100 ns units. Live samples only.
+    pub cpu_ticks: Option<u64>,
     pub key: ProcessKey,
     pub parent_pid: u32,
     /// Executable file name, e.g. `chrome.exe`.
