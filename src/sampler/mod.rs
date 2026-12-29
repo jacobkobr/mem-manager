@@ -5,6 +5,7 @@ pub mod extensions;
 mod gpu;
 pub mod icons;
 mod identity;
+pub(crate) mod ports;
 mod processes;
 mod ram;
 mod services;

@@ -82,6 +82,7 @@ impl App {
 
 #[derive(Clone, Debug, Default)]
 pub struct Apps {
+    pub ports: Option<super::ports::Ports>,
     /// PIDs with visible top-level windows on this desktop, if sampled.
     pub windows: Option<std::collections::HashSet<u32>>,
     /// Largest RAM first.
