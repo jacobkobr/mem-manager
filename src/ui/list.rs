@@ -30,6 +30,7 @@ enum Line {
     Charts,
     /// The second value marks a warning.
     Note(String, bool),
+    Expected,
     Part(usize),
     Member(usize, usize),
     /// How to get the names of extensions.
@@ -45,7 +46,7 @@ impl Line {
             Line::Note(..) => 26.0,
             Line::Part(_) | Line::MoreParts(..) => theme::SUB_ROW,
             Line::Member(..) | Line::Hint => 24.0,
-            Line::Links => 40.0,
+            Line::Expected | Line::Links => 40.0,
         }
     }
 }
@@ -360,15 +361,23 @@ impl App {
             ui.painter().rect_filled(all, theme::RADIUS, pal.open.gamma_multiply(grow));
         }
 
-        let spoken = format!(
+        let mut spoken = format!(
             "{}, {} of memory, {} of GPU memory", a.name, format::sum_text(Some(a.ram)), format::sum_text(gpu)
         );
+        if let Some(report) = self.diagnostics.reports.get(&a.id) {
+            spoken.push_str(", ");
+            spoken.push_str(report.label);
+            if is_open {
+                spoken.push_str(". ");
+                spoken.push_str(&report.notes.join(". "));
+            }
+        }
         let r = self.row(ui, row, id, &spoken, is_open, hot);
         let mid = row.center().y;
         let right = row.right() - theme::EDGE;
         if ui.is_rect_visible(row) {
             self.draw_icon(ui, a, pos2(left + theme::EDGE + 30.0, mid), theme::ICON, pal.secondary);
-            let growth = self.history.growth(&a.id);
+            let report = self.diagnostics.reports.get(&a.id);
             let numbers = if self.adapter().is_some() { 2.0 * theme::COLUMN } else { theme::COLUMN };
             let mut room = right - numbers - (left + NAME);
             // With space to spare, the last ten minutes fit in the row.
@@ -382,7 +391,7 @@ impl App {
                     self.trend(ui, chart, points, |p| if sorted == Column::Ram { p.ram } else { p.gpu });
                 }
             }
-            let mark = if growth.is_some() { 70.0 } else { 0.0 };
+            let mark = if report.is_some() { 84.0 } else { 0.0 };
             let font = if is_open { theme::strong() } else { theme::body() };
             let name = line(ui.painter(), left + NAME, mid, room - mark, &a.name, font, pal.text);
             // Found by one of its parts: say which.
@@ -395,9 +404,9 @@ impl App {
                     let x = name.right() + 8.0;
                     line(ui.painter(), x, mid, left + NAME + room - x - 8.0, text, theme::small(), pal.tertiary);
                 }
-            } else if growth.is_some() {
+            } else if let Some(report) = report {
                 symbol(ui.painter(), pos2(name.right() + 13.0, mid + 0.5), glyph::GROWING, 10.0, pal.low);
-                line(ui.painter(), name.right() + 20.0, mid, 60.0, "Growing", theme::small(), pal.low);
+                line(ui.painter(), name.right() + 20.0, mid, 68.0, report.label, theme::small(), pal.low);
             }
             self.values(ui, right, mid, Some(a.ram), gpu, true);
         }
@@ -469,14 +478,20 @@ impl App {
         for p in &a.parts {
             out += &row(&format!("  {} ({})", p.label, p.members.len()), p.ram, self.gpu_sum(&p.gpu));
         }
+        if let Some(report) = self.diagnostics.reports.get(&a.id) {
+            out += &report.notes.join("\n");
+        }
         out
     }
 
     /// What an open app shows, from the most to the least useful.
     fn lines(&self, a: &AppUse) -> Vec<Line> {
         let mut out = vec![Line::Charts];
-        if let Some(grown) = self.history.growth(&a.id) {
-            out.push(Line::Note(format!("Grew by {} in ten minutes without giving any back", format::size_text(grown)), true));
+        if let Some(report) = self.diagnostics.reports.get(&a.id) {
+            out.extend(report.notes.iter().enumerate().map(|(i, text)| Line::Note(text.clone(), i == 0)));
+            if !report.workers.is_empty() {
+                out.push(Line::Expected);
+            }
         }
         if a.possibly_more >= 1 << 30 && !a.is_windows {
             out.push(Line::Note(format!("May hold {} more, which Windows counts as shared", format::size_text(a.possibly_more)), false));
@@ -524,7 +539,14 @@ impl App {
         let room = right - numbers - left;
         match item {
             Line::Charts => self.charts(ui, a, Rect::from_min_max(pos2(left, rect.top() + 4.0), pos2(right, rect.bottom() - 10.0))),
+            Line::Expected => {
+                let r = text_button(ui, &pal, Id::unique(("expected", &a.id)), pos2(left, mid), "Expected this run");
+                if r.clicked() {
+                    self.diagnostics.acknowledge(&a.id);
+                }
+            }
             Line::Note(text, warn) => {
+                ui.interact(rect, Id::unique(("note", &a.id, text, mid.to_bits())), Sense::hover()).on_hover_text(text);
                 let colour = if *warn { pal.low } else { pal.secondary };
                 line(ui.painter(), left, mid - 2.0, right - left, text, theme::small(), colour);
             }

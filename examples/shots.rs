@@ -155,9 +155,10 @@ fn extensions(stage: &mut Stage, known: bool) {
     stage.settle();
 }
 
-/// Ten minutes in which most apps wobble a little and Discord keeps growing.
+/// Two minutes of warm-up, then ten minutes in which Discord keeps growing.
 fn live(stage: &mut Stage, snap: &Snapshot) {
-    for step in 0..=120u64 {
+    for tick in 0..=144u64 {
+        let step = tick.saturating_sub(24);
         let mut s = snap.clone();
         for p in &mut s.processes {
             if let Reading::Bytes(b) = &mut p.private_ws {
@@ -165,10 +166,11 @@ fn live(stage: &mut Stage, snap: &Snapshot) {
                 *b = *b / 100 * (92 + wave * 8 / 20);
                 if p.name == "Discord.exe" && *b > 200 * MB {
                     *b = *b * (40 + step / 2) / 100;
+                    p.commit = Reading::Bytes((280 + step * 3) * MB);
                 }
             }
         }
-        stage.app.receive(data(&s, NOW - 600 + step * 5));
+        stage.app.receive(data(&s, NOW - 720 + tick * 5));
     }
 }
 
@@ -229,6 +231,10 @@ fn main() {
     type Shot = (&'static str, Vec2, f32, bool, Box<dyn Fn(&mut Stage) + Sync>);
     let shots: Vec<Shot> = vec![
         ("now-light", normal, 1.0, false, Box::new(|_| {})),
+        ("growth", normal, 1.0, false, Box::new(|s| {
+            let id = s.app.diagnostics.reports.keys().next().expect("growing process").clone();
+            s.app.show(&id, "");
+        })),
         ("now-dark", normal, 1.5, true, Box::new(|_| {})),
         ("now-wide", vec2(820.0, 560.0), 1.0, true, Box::new(|_| {})),
         ("now-narrow", vec2(380.0, 460.0), 1.5, false, Box::new(|_| {})),
