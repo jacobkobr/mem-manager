@@ -516,10 +516,9 @@ unsafe fn tray(what: windows::Win32::UI::Shell::NOTIFY_ICON_MESSAGE) {
         if what == NIM_MODIFY && same && Shell_NotifyIconW(what, &data).as_bool() {
             return;
         }
-        let mut bgra = match &key.1 {
-            Some(n) => super::tray::rgba(side as u32, n),
-            None => mark::rgba(side as u32),
-        };
+        let mut bgra = key.1.as_deref()
+            .and_then(|n| super::tray::rgba(side as u32, n))
+            .unwrap_or_else(|| mark::rgba(side as u32));
         bgra.as_chunks_mut::<4>().0.iter_mut().for_each(|p| p.swap(0, 2));
         // One bit per pixel, rows filled up to 16. The alpha above is what counts.
         let mask = vec![0u8; ((side + 15) / 16 * 2 * side) as usize];
