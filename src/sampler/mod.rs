@@ -4,6 +4,7 @@ mod gpu;
 mod identity;
 mod processes;
 mod ram;
+mod services;
 
 use crate::model::snapshot::{Process, Snapshot};
 
@@ -25,22 +26,18 @@ impl Sampler {
         let raw = processes::read(&mut problems)?;
         let (adapters, gpu) = self.gpu.read(&mut problems);
 
-        self.identities.keep_only(&raw);
+        let ids = self.identities.resolve(&raw);
         let processes = raw
             .into_iter()
-            .map(|p| {
-                let id = self.identities.get(&p);
-                Process {
+            .zip(ids)
+            .map(|(p, id)| Process {
                     key: p.key,
                     parent_pid: p.parent_pid,
                     name: p.name,
-                    path: id.path,
-                    product: id.product,
-                    package: id.package,
+                    id,
                     private_ws: p.private_ws,
                     working_set: p.working_set,
                     commit: p.commit,
-                }
             })
             .collect();
         Ok(Snapshot { ram, processes, adapters, gpu, problems })

@@ -1,5 +1,9 @@
 //! One moment in time, as measured. Sizes are bytes.
 
+use std::sync::Arc;
+
+use super::role::Role;
+
 /// A PID alone is not an identity, because Windows reuses them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ProcessKey {
@@ -19,17 +23,29 @@ pub enum Reading {
     Unknown,
 }
 
+/// Who a process is. None of this changes while it runs.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Identity {
+    pub path: Option<String>,
+    /// Product name and file description from the executable's version information.
+    pub product: Option<String>,
+    pub description: Option<String>,
+    /// Package family name, for Store apps.
+    pub package: Option<String>,
+    /// Name in the game library that installed it.
+    pub game: Option<String>,
+    pub role: Role,
+    /// Display names of the Windows services it runs.
+    pub services: Vec<String>,
+}
+
 #[derive(Clone, Debug)]
 pub struct Process {
     pub key: ProcessKey,
     pub parent_pid: u32,
     /// Executable file name, e.g. `chrome.exe`.
     pub name: String,
-    pub path: Option<String>,
-    /// Product name from the executable's version information.
-    pub product: Option<String>,
-    /// Package family name, for Store apps.
-    pub package: Option<String>,
+    pub id: Arc<Identity>,
     /// Memory in RAM that only this process uses.
     pub private_ws: Reading,
     /// Everything it has in RAM, including pages other processes may share.
