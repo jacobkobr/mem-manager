@@ -472,7 +472,7 @@ impl App {
                 ui.ctx().copy_text(self.describe(a));
             }
             if Self::can_end(a) && ui.button("End task…").clicked() {
-                self.task = self.data.as_ref().map(|d| super::task_dialog::TaskDialog::for_group(a, &d.apps));
+                self.task = Some(super::task_dialog::TaskDialog::for_group(a));
             }
         });
     }
@@ -621,7 +621,7 @@ impl App {
                     let end = text_button(ui, &pal, Id::unique(("end", &a.id)), pos2(x, mid), "End task…");
                     x = end.rect.right() + 14.;
                     if end.clicked() {
-                        self.task = self.data.as_ref().map(|d| super::task_dialog::TaskDialog::for_group(a, &d.apps));
+                        self.task = Some(super::task_dialog::TaskDialog::for_group(a));
                     }
                 }
                 let now = self.data.as_ref().map_or(0, |d| d.at);

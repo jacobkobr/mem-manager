@@ -263,7 +263,7 @@ impl App {
                                 at = left + 17.;
                             }
                             if text_button(ui, &pal, id.with("end"), pos2(at, y + 16.), "End task…").clicked() {
-                                self.task = Some(super::task_dialog::TaskDialog::review(owner.key, apps));
+                                self.task = Some(super::task_dialog::TaskDialog::review(owner.key));
                             }
                         }
                         y += 37.;
