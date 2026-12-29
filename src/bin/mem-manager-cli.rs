@@ -2,13 +2,13 @@
 
 use std::time::{Duration, Instant};
 
-use headroom::model::group::{App, Sum, group};
-use headroom::model::recording;
-use headroom::model::snapshot::{Reading, Snapshot};
-use headroom::sampler::Sampler;
+use mem_manager::model::group::{App, Sum, group};
+use mem_manager::model::recording;
+use mem_manager::model::snapshot::{Reading, Snapshot};
+use mem_manager::sampler::Sampler;
 
 const USAGE: &str = "\
-Usage: headroom-cli [--all] [--parts] [--processes] [--record] [--watch SECONDS]
+Usage: mem-manager-cli [--all] [--parts] [--processes] [--record] [--watch SECONDS]
   --all        list every app, not only the 25 largest
   --processes  list processes as tab-separated values, in bytes
   --parts      show what each app consists of

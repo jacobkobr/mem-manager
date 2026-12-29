@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use headroom::model::group::{App, Apps, group};
-use headroom::model::recording;
-use headroom::model::role::Role;
-use headroom::model::snapshot::*;
+use mem_manager::model::group::{App, Apps, group};
+use mem_manager::model::recording;
+use mem_manager::model::role::Role;
+use mem_manager::model::snapshot::*;
 
 fn desktop() -> Snapshot {
     recording::read(include_str!("recordings/desktop.tsv")).expect("a valid recording")
