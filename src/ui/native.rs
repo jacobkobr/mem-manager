@@ -84,11 +84,14 @@ fn start_command() -> Option<String> {
 
 /// Whether Windows starts this copy of mem-manager.
 pub fn starts_with_windows() -> bool {
-    is_listed(START)
+    is_listed(START) && super::startup::own_enabled()
 }
 
 pub fn start_with_windows(on: bool) {
     list(START, on);
+    if on && is_listed(START) {
+        super::startup::enable_own();
+    }
 }
 
 fn is_listed(key: PCWSTR) -> bool {

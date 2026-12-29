@@ -38,6 +38,7 @@ const SAVE_EVERY: Duration = Duration::from_secs(300);
 
 enum Message {
     Reading(Box<Data>),
+    Startup(super::startup::Catalog),
     Failed(String),
     Icon(String, Option<Icon>),
     Access(accesskit_winit::Event),
@@ -53,6 +54,7 @@ impl From<accesskit_winit::Event> for Message {
 /// What the reading thread should do from now on.
 enum Ask {
     Refresh,
+    Startup,
     Ports(bool),
     Every(Duration),
     /// Width of icons in pixels. Sends all of them again.
@@ -148,6 +150,7 @@ impl ApplicationHandler<Message> for Host {
     fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
         let Some(live) = &mut self.live else { return };
         match &event {
+            WindowEvent::Focused(true) => live.refresh_startup(),
             WindowEvent::CloseRequested => {
                 if live.app.settings.stay && live.shell.is_some() {
                     return live.hide();
@@ -224,7 +227,6 @@ impl Live {
         let at = now();
         let oldest = at.saturating_sub(u64::from(app.settings.keep_days) * 86_400);
         app.diagnostics = crate::model::diagnostics::Diagnostics::read(&store::read("baselines.json"), oldest, at);
-        app.starts = native::starts_with_windows();
         // Without a tray icon mem-manager still works, and then closing it quits.
         let tell = proxy.clone();
         let shell = Shell::start(move |e| drop(tell.send_event(Message::Shell(e)))).ok();
@@ -249,6 +251,7 @@ impl Live {
             shell,
         };
         live.restyle();
+        live.refresh_startup();
         live.ask_for_icons();
         live.set_pace();
         live.tell_shell();
@@ -261,6 +264,12 @@ impl Live {
 
     fn message(&mut self, message: Message) {
         match message {
+            Message::Startup(mut catalog) => {
+                if let Some(data) = &self.app.data {
+                    catalog.index(&data.apps);
+                }
+                self.app.startup = catalog;
+            }
             Message::Reading(data) => {
                 self.app.receive(*data);
                 self.refresh_tray();
@@ -297,6 +306,12 @@ impl Live {
         }
         let at = (Instant::now() + delay).max(self.painted + FRAME);
         self.next = Some(self.next.map_or(at, |t| t.min(at)));
+    }
+
+    fn refresh_startup(&mut self) {
+        self.app.starts = native::starts_with_windows();
+        let _ = self.ask.send(Ask::Startup);
+        self.paint_soon(Duration::ZERO);
     }
 
     fn show(&mut self) {
@@ -406,7 +421,15 @@ impl Live {
             }
             Action::StartWithWindows(on) => {
                 native::start_with_windows(on);
-                self.app.starts = native::starts_with_windows();
+                self.refresh_startup();
+                self.app.startup_error = self.app.starts != on;
+            }
+            Action::ToggleStartup(index) => {
+                self.app.startup_error = !self.app.startup.toggle(index);
+                self.refresh_startup();
+            }
+            Action::StartupSettings => {
+                self.app.startup_error = !super::startup::settings();
                 self.paint_soon(Duration::ZERO);
             }
             Action::ClearActivity => {
@@ -488,6 +511,12 @@ fn read(asked: &Receiver<Ask>, window: &EventLoopProxy<Message>) {
     let mut due = Instant::now();
     loop {
         match asked.recv_timeout(due.saturating_duration_since(Instant::now())) {
+            Ok(Ask::Startup) => {
+                if window.send_event(Message::Startup(super::startup::Catalog::read())).is_err() {
+                    return;
+                }
+                continue;
+            }
             Ok(Ask::Refresh) => {
                 due = Instant::now();
                 continue;
