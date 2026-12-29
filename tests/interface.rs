@@ -350,7 +350,7 @@ fn end_task_requires_confirmation_and_tracks_the_original_process() {
     t.receive(&snap, 102);
     t.click("End task…");
     t.click("Close normally");
-    assert_eq!(t.app.actions, [Action::EndTask { key, force: false }]);
+    assert_eq!(t.app.actions, [Action::EndTask { keys: vec![key], force: false }]);
 }
 
 #[test]
@@ -376,19 +376,79 @@ fn a_port_targets_only_its_verified_owner_after_a_force_warning() {
     assert!(t.find("Force end task?").is_some());
     assert!(t.app.actions.is_empty());
     t.click("Force end task");
-    assert_eq!(t.app.actions, [Action::EndTask { key, force: true }]);
+    assert_eq!(t.app.actions, [Action::EndTask { keys: vec![key], force: true }]);
 }
 
 #[test]
-fn grouped_apps_require_a_process_selection() {
+fn grouped_apps_default_to_all_original_processes() {
+    let mut t = Test::new();
+    let mut snap = desktop();
+    t.receive(&snap, 100);
+    t.click("Discord");
+    t.click("End task…");
+    let apps = group(&snap);
+    let discord = apps.apps.iter().find(|a| a.name == "Discord").unwrap();
+    let mut expected: Vec<_> = discord.parts.iter().flat_map(|p| &p.members).map(|m| m.key).collect();
+    assert!(expected.len() > 1);
+    let mut new = snap.processes.iter().find(|p| p.key == expected[0]).unwrap().clone();
+    new.key.pid = 900001;
+    snap.processes.push(new);
+    t.receive(&snap, 101);
+    t.click("Close normally");
+    let [Action::EndTask { keys, force: false }] = t.app.actions.as_mut_slice() else { panic!() };
+    expected.sort_by_key(|k| k.pid);
+    keys.sort_by_key(|k| k.pid);
+    assert_eq!(*keys, expected);
+}
+
+#[test]
+fn grouped_apps_allow_selecting_one_process() {
     let mut t = Test::new();
     t.receive(&desktop(), 100);
     t.click("Discord");
     t.click("End task…");
-    assert!(t.find("Select a process").is_some());
-    let label = t.texts.iter().find(|(s,_)| s.contains("PID ")).unwrap().0.clone();
+    t.click("Choose processes…");
+    t.frame(vec![]);
+    t.frame(vec![]);
+    t.click("Clear all");
+    assert!(t.find("Review (0)").is_some());
+    let label = t.texts.iter().find(|(s, _)| s.contains("PID ")).unwrap().0.clone();
     t.click(&label);
-    assert!(t.find("End task?").is_some());
-    t.click("Cancel");
+    t.click("Review (1)");
+    t.frame(vec![]);
+    t.frame(vec![]);
     assert!(t.app.actions.is_empty());
+    t.click("Close normally");
+    let [Action::EndTask { keys, force: false }] = t.app.actions.as_slice() else { panic!() };
+    assert_eq!(keys.len(), 1);
+    assert!(label.contains(&format!("PID {}", keys[0].pid)));
+}
+
+#[test]
+fn a_background_group_can_be_narrowed_before_force_confirmation() {
+    let mut t = Test::new();
+    t.receive(&desktop(), 100);
+    let mut data = (**t.app.data.as_ref().unwrap()).clone();
+    data.apps.windows = Some(Default::default());
+    t.app.receive(data);
+    t.click("Discord");
+    t.click("End task…");
+    t.click("Choose processes…");
+    t.frame(vec![]);
+    t.frame(vec![]);
+    t.click("Clear all");
+    let labels: Vec<_> = t.texts.iter().filter(|(s, _)| s.contains("PID ")).take(2).map(|(s, _)| s.clone()).collect();
+    for label in &labels {
+        t.click(label);
+    }
+    t.click("Review (2)");
+    t.frame(vec![]);
+    t.frame(vec![]);
+    assert!(t.app.actions.is_empty());
+    t.click("Force end task");
+    let [Action::EndTask { keys, force: true }] = t.app.actions.as_slice() else { panic!() };
+    assert_eq!(keys.len(), 2);
+    for key in keys {
+        assert!(labels.iter().any(|label| label.contains(&format!("PID {}", key.pid))));
+    }
 }

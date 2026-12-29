@@ -385,12 +385,13 @@ impl Live {
 
     fn act(&mut self, action: Action) {
         match action {
-            Action::EndTask { key, force } => {
-                let result = self.app.data.as_ref()
-                    .filter(|_| self.app.failure.is_none())
-                    .ok_or(super::process_control::GONE)
-                    .and_then(|d| super::process_control::end(&d.apps, key, force));
-                self.app.task = super::task_dialog::TaskDialog::result(key, result);
+            Action::EndTask { keys, force } => {
+                let data = self.app.data.as_ref().filter(|_| self.app.failure.is_none());
+                self.app.task = super::task_dialog::TaskDialog::results(keys.into_iter().map(|key| {
+                    let result = data.ok_or(super::process_control::GONE)
+                        .and_then(|d| super::process_control::end(&d.apps, key, force));
+                    (key, result)
+                }));
                 let _ = self.ask.send(Ask::Refresh);
                 self.paint_soon(Duration::ZERO);
             }

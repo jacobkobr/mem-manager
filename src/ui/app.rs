@@ -43,7 +43,7 @@ pub struct Env {
 /// Things only the host can do.
 #[derive(Debug, PartialEq)]
 pub enum Action {
-    EndTask { key: crate::model::snapshot::ProcessKey, force: bool },
+    EndTask { keys: Vec<crate::model::snapshot::ProcessKey>, force: bool },
     ShowFile(String),
     SaveSettings,
     ClearActivity,
