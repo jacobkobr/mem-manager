@@ -257,6 +257,15 @@ impl App {
                             }
                             at = b.rect.right() + 23.;
                         }
+                        if let Some(owner) = o && super::process_control::find(apps, owner.key).is_some() {
+                            if at + 78. > right {
+                                y += 32.;
+                                at = left + 17.;
+                            }
+                            if text_button(ui, &pal, id.with("end"), pos2(at, y + 16.), "End task…").clicked() {
+                                self.task = Some(super::task_dialog::TaskDialog::review(owner.key, apps));
+                            }
+                        }
                         y += 37.;
                     }
                     ui.painter().hline(left..=right, y, Stroke::new(1., pal.line));

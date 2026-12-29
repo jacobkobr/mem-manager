@@ -43,6 +43,7 @@ pub struct Env {
 /// Things only the host can do.
 #[derive(Debug, PartialEq)]
 pub enum Action {
+    EndTask { key: crate::model::snapshot::ProcessKey, force: bool },
     ShowFile(String),
     SaveSettings,
     ClearActivity,
@@ -67,6 +68,7 @@ pub struct App {
     pub env: Env,
     pub settings: Settings,
     pub view: View,
+    pub(super) task: Option<super::task_dialog::TaskDialog>,
     pub(super) ports: super::ports_view::PortView,
     pub data: Option<Arc<Data>>,
     /// Set when readings fail, with the reason.
@@ -118,6 +120,7 @@ impl App {
             env,
             settings,
             view: View::Now,
+            task: None,
             ports: Default::default(),
             data: None,
             failure: None,
@@ -243,7 +246,7 @@ impl App {
         if self.view != View::Settings {
             self.recording = false;
         }
-        if !self.recording {
+        if !self.recording && self.task.is_none() {
             self.shortcuts(ui);
         }
         self.navigation(ui, Rect::from_min_size(all.min, vec2(all.width(), NAV)));
@@ -254,6 +257,7 @@ impl App {
             View::Ports => self.ports_view(ui, body),
             View::Settings => self.settings_view(ui, body),
         }
+        self.task_dialog(ui);
     }
 
     fn shortcuts(&mut self, ui: &Ui) {

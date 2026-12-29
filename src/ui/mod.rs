@@ -14,6 +14,7 @@ mod settings_view;
 mod shell;
 mod store;
 pub mod theme;
+mod task_dialog;
 mod tray;
 mod widgets;
 

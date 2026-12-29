@@ -452,6 +452,10 @@ impl App {
         }
     }
 
+    fn can_end(a: &AppUse) -> bool {
+        a.parts.iter().flat_map(|p| &p.members).any(|m| super::process_control::eligible(a, m))
+    }
+
     fn menu(&mut self, r: &Response, a: &AppUse) {
         egui::Popup::context_menu(r).show(|ui| {
             ui.set_min_width(180.0);
@@ -466,6 +470,9 @@ impl App {
             }
             if ui.button("Copy details").clicked() {
                 ui.ctx().copy_text(self.describe(a));
+            }
+            if Self::can_end(a) && ui.button("End task…").clicked() {
+                self.task = self.data.as_ref().map(|d| super::task_dialog::TaskDialog::for_group(a, &d.apps));
             }
         });
     }
@@ -596,19 +603,30 @@ impl App {
             Line::Links => {
                 let mut x = left;
                 if let Some(path) = a.lead.path.as_ref().filter(|_| !a.is_windows) {
-                    let r = text_button(ui, &pal, Id::unique(("file", &a.id)), pos2(x, mid), "Open file location");
+                    let label = if right - left < 320. { "File location" } else { "Open file location" };
+                    let r = text_button(ui, &pal, Id::unique(("file", &a.id)), pos2(x, mid), label);
                     x = r.rect.right() + 14.0;
                     if r.clicked() {
                         self.actions.push(Action::ShowFile(path.clone()));
                     }
                     r.on_hover_text(path);
                 }
-                if text_button(ui, &pal, Id::unique(("copy", &a.id)), pos2(x, mid), "Copy details").clicked() {
+                let label = if right - left < 320. { "Copy" } else { "Copy details" };
+                let copy = text_button(ui, &pal, Id::unique(("copy", &a.id)), pos2(x, mid), label);
+                if copy.clicked() {
                     ui.ctx().copy_text(self.describe(a));
+                }
+                x = copy.rect.right() + 14.;
+                if Self::can_end(a) {
+                    let end = text_button(ui, &pal, Id::unique(("end", &a.id)), pos2(x, mid), "End task…");
+                    x = end.rect.right() + 14.;
+                    if end.clicked() {
+                        self.task = self.data.as_ref().map(|d| super::task_dialog::TaskDialog::for_group(a, &d.apps));
+                    }
                 }
                 let now = self.data.as_ref().map_or(0, |d| d.at);
                 let up = now.saturating_sub((a.started / 10_000_000).saturating_sub(11_644_473_600));
-                if a.started != 0 && right - x > 230.0 {
+                if a.started != 0 && right - x > 140.0 {
                     line_right(ui.painter(), right, mid, &format!("Open for {}", format::duration(up)), theme::small(), pal.tertiary);
                 }
             }
