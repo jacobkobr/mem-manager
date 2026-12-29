@@ -315,3 +315,15 @@ fn ports_filter_and_expand_the_listening_process() {
     assert!(t.find("Port 80").is_none());
     assert!(t.find("Port 8000").is_some());
 }
+
+#[test]
+fn choosing_a_tray_metric_saves_it() {
+    use headroom::model::settings::TrayMode;
+    let mut t = Test::new();
+    t.app.view = View::Settings;
+    t.frame(vec![]);
+    t.frame(vec![]);
+    t.click("VRAM %");
+    assert_eq!(t.app.settings.tray, TrayMode::Gpu);
+    assert_eq!(t.app.actions, [Action::SaveSettings]);
+}
