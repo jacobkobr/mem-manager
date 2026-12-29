@@ -8,6 +8,7 @@ mod list;
 mod mark;
 mod native;
 pub mod raster;
+mod ports_view;
 mod settings_view;
 mod shell;
 mod store;
