@@ -244,3 +244,34 @@ fn extensions_show_names_once_known_and_say_how_until_then() {
     assert!(t.find("Extension number 0").is_some());
     assert!(t.find("Unnamed extension").is_none() && t.find(hint).is_none());
 }
+
+#[test]
+fn a_new_shortcut_is_recorded_from_the_keyboard() {
+    let mut t = Test::new();
+    t.receive(&desktop(), 1000);
+    t.app.view = View::Settings;
+    t.frame(vec![]);
+    let both = Modifiers { ctrl: true, command: true, shift: true, ..Modifiers::NONE };
+
+    t.click("Ctrl + Alt + H");
+    assert!(t.app.recording && t.find("Press keys").is_some());
+    // Ctrl + F normally opens the search. Here it is only refused.
+    t.key(Key::F, Modifiers::CTRL);
+    assert!(t.app.recording && t.app.view == View::Settings);
+    assert!(t.find("Use two of Ctrl, Alt and Shift with a letter or digit").is_some());
+    t.key(Key::M, both);
+    assert!(!t.app.recording);
+    assert_eq!(t.app.settings.shortcut.unwrap().to_string(), "Ctrl + Shift + M");
+    assert_eq!(t.app.actions, [Action::SaveSettings]);
+
+    t.click("Ctrl + Shift + M");
+    t.key(Key::Escape, Modifiers::NONE);
+    assert!(!t.app.recording && t.app.view == View::Settings, "Escape only stops recording");
+    t.click("Ctrl + Shift + M");
+    t.click("Theme");
+    assert!(!t.app.recording, "clicking elsewhere stops it too");
+    t.click("Ctrl + Shift + M");
+    t.key(Key::Backspace, Modifiers::NONE);
+    assert_eq!(t.app.settings.shortcut, None);
+    assert!(t.find("None").is_some());
+}

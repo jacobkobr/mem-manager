@@ -9,4 +9,5 @@ pub mod history;
 pub mod recording;
 pub mod role;
 pub mod settings;
+pub mod shortcut;
 pub mod snapshot;
