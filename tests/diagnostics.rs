@@ -31,6 +31,7 @@ fn frame(processes: Vec<Process>, visible: &[u32]) -> Apps {
             commit_used: 0,
             commit_limit: 0,
             kernel_nonpaged: 0,
+            paged_resident: None, modified: None, standby: None,
         },
         gpu: vec![],
         adapters: vec![],

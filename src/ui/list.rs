@@ -529,8 +529,10 @@ impl App {
                 out.push(Line::Expected);
             }
         }
-        if a.possibly_more >= 1 << 30 && !a.is_windows {
-            out.push(Line::Note(format!("May hold {} more, which Windows counts as shared", format::size_text(a.possibly_more)), false));
+        if let Some(shared) = a.shareable() {
+            let label = if a.processes > 1 { "Summed working sets" } else { "Working set" };
+            out.push(Line::Note(format!("{label} {} - {} private - {} shareable",
+                format::size_text(a.resident.bytes), format::size_text(a.ram.bytes), format::size_text(shared)), false));
         }
         if self.gpu_sum(&a.gpu).is_some_and(|s| s.unknown > 0) {
             out.push(Line::Note("Part of its GPU memory is unknown: Windows gave an impossible value".into(), false));

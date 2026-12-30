@@ -64,7 +64,7 @@ fn fail(message: &str) -> ! {
 
 fn print_apps(snap: &Snapshot, all: bool, parts: bool) {
     let r = &snap.ram;
-    println!("RAM      {} free of {}", gb(r.available), gb(r.total));
+    println!("RAM      {} in use / {} available / {} total", gb(r.used()), gb(r.available), gb(r.total));
     println!("Commit   {} left of {}", gb(r.commit_limit.saturating_sub(r.commit_used)), gb(r.commit_limit));
     for a in &snap.adapters {
         match a.dedicated_used {
@@ -81,7 +81,7 @@ fn print_apps(snap: &Snapshot, all: bool, parts: bool) {
         Some(&sum) => cell(sum),
         None => "-".into(),
     };
-    println!("\n{:<44} {:>5} {:>12} {:>12}", "App", "Procs", "RAM", "GPU memory");
+    println!("\n{:<44} {:>5} {:>12} {:>12}", "App", "Procs", "Private RAM", "GPU memory");
     let grouped = group(snap);
     let limit = if all { usize::MAX } else { 25 };
     for app in grouped.apps.iter().take(limit) {
@@ -111,12 +111,13 @@ fn print_apps(snap: &Snapshot, all: bool, parts: bool) {
     println!("{:<44} {:>5} {unowned:>12}", "Shared, kernel and drivers (remainder)", "");
     println!("{:<44} {:>5} {:>12}", "In use", "", mb(r.used()));
 
-    for app in grouped.apps.iter().filter(|a| a.possibly_more >= 1 << 30) {
-        println!(
-            "\n{} may hold up to {} more RAM, which Windows counts as shared (inside the remainder).",
-            app.name,
-            mb(app.possibly_more)
-        );
+    for (label, amount) in grouped.breakdown(r) {
+        println!("  {label:<46} {:>14}", mb(amount));
+    }
+    if let Some(n) = r.standby { println!("Standby (included in available): {}", mb(n)); }
+    println!("\nWorking sets include shared pages and may overlap:");
+    for app in grouped.apps.iter().filter(|a| a.shareable().is_some_and(|n| n >= 256 << 20)) {
+        println!("{}  {} private / {} resident", app.name, mb(app.ram.bytes), mb(app.resident.bytes));
     }
 
     if let Some(a) = gpu {

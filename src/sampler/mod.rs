@@ -38,19 +38,20 @@ pub(crate) fn visible_processes() -> Option<std::collections::HashSet<u32>> {
 
 pub struct Sampler {
     gpu: gpu::GpuSampler,
+    memory: Option<ram::Counters>,
     identities: identity::Identities,
 }
 
 impl Sampler {
     pub fn new() -> Self {
-        Self { gpu: gpu::GpuSampler::new(), identities: identity::Identities::default() }
+        Self { memory: ram::Counters::open(), gpu: gpu::GpuSampler::new(), identities: identity::Identities::default() }
     }
 
     /// Takes one snapshot. Fails only if RAM totals or the process list cannot be
     /// read; GPU trouble is reported in `Snapshot::problems`.
     pub fn sample(&mut self) -> windows::core::Result<Snapshot> {
         let mut problems = Vec::new();
-        let ram = ram::read()?;
+        let ram = ram::read(self.memory.as_ref())?;
         let raw = processes::read(&mut problems)?;
         let (adapters, gpu) = self.gpu.read(&mut problems);
 
