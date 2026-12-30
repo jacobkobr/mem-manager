@@ -452,3 +452,26 @@ fn a_background_group_can_be_narrowed_before_force_confirmation() {
         assert!(labels.iter().any(|label| label.contains(&format!("PID {}", key.pid))));
     }
 }
+
+#[test]
+fn ram_details_open_from_meter_and_collapse() {
+    let mut t = Test::new();
+    let mut s = desktop();
+    s.ram.paged_resident = Some(800 << 20);
+    s.ram.modified = Some(125 << 20);
+    t.receive(&s, 100);
+    t.click("GB RAM available");
+    for _ in 0..8 { t.frame(vec![]); }
+    assert!(t.find("Nonpaged pool").is_some());
+    assert!(t.find("Paged pool in RAM").is_some());
+    assert!(t.find("Modified pages").is_some());
+    assert!(t.app.actions.is_empty());
+    t.click("Shared and system memory");
+    assert!(t.find("Modified pages").is_none());
+    t.click("Shared and system memory");
+    for _ in 0..8 { t.frame(vec![]); }
+    assert!(t.find("Modified pages").is_some());
+    let name = t.texts.iter().find(|(name,_)|name.contains(" - PID ")).unwrap().0.clone();
+    t.click(&name);
+    assert!(matches!(t.app.actions.as_slice(),[Action::InspectMappings(_)]));
+}

@@ -179,7 +179,7 @@ impl App {
         }
 
         let has_gpu = self.has_gpu();
-        for (column, name) in [(Column::Ram, "Memory"), (Column::Gpu, "GPU memory")] {
+        for (column, name) in [(Column::Ram, "Private RAM"), (Column::Gpu, "GPU memory")] {
             if column == Column::Gpu && !has_gpu {
                 continue;
             }
@@ -226,6 +226,10 @@ impl App {
         let pal = self.pal;
         let origin = ui.min_rect().min;
         let right = origin.x + width - theme::EDGE;
+        if self.memory.reveal {
+            self.search.clear();
+            self.memory.open = true;
+        }
         let wanted = self.search.trim().to_lowercase();
         let find = |id: &str| data.apps.apps.iter().find(|a| a.id == id);
         // A part, such as a service, can be what the user is looking for.
@@ -285,25 +289,57 @@ impl App {
             self.app_row(ui, a, usize::MAX, &mut y, origin.x, width, pointed, &mut ids, &mut focused, None);
         }
         if fold {
-            let shared = u64::try_from(data.apps.unowned).ok().map(|bytes| Sum { bytes, unknown: 0 });
-            let rows = [
-                (glyph::COMPRESSED, "Compressed memory", Some(data.apps.compressed),
-                 "Pages of many apps that Windows has squeezed to make room. It shrinks when apps close."),
-                (glyph::SHARED, "Shared and system memory", Some(shared.unwrap_or(Sum { bytes: 0, unknown: 1 })),
-                 "Memory in use that belongs to no single app: libraries, drivers and the Windows kernel. It is what remains after everything above is counted."),
-            ];
-            for (icon, name, sum, why) in rows {
-                let row = Rect::from_min_size(pos2(origin.x, y), vec2(width, theme::ROW));
-                let r = ui.interact(row, Id::unique(name), Sense::hover());
-                r.widget_info(|| WidgetInfo::labeled(Role::Label, true, format!("{name}, {}", format::sum_text(sum))));
-                symbol(ui.painter(), pos2(origin.x + theme::EDGE + 30.0, row.center().y), icon, 14.0, pal.tertiary);
-                line(ui.painter(), origin.x + NAME, row.center().y, width - NAME - 200.0, name, theme::body(), pal.secondary);
-                value(ui.painter(), &pal, self.column_edge(Column::Ram, right), row.center().y, sum, theme::body(), pal.secondary);
-                r.on_hover_ui(|ui| {
-                    ui.set_max_width(260.0);
-                    ui.label(why);
-                });
-                y += theme::ROW;
+            let p = ui.painter();
+            let left = origin.x + theme::EDGE;
+            y += 6.;
+            p.hline(left..=right, y, Stroke::new(1., pal.line));
+            y += 20.;
+            line(p, left, y, width - 130., "RAM in use", theme::strong(), pal.text);
+            line_right(p, right, y, &format::size_text(data.ram.used()), theme::strong(), pal.text);
+            y += 18.;
+            let private = data.apps.apps.iter().fold(Sum::default(), |mut total, app| {
+                add(&mut total, Some(app.ram));
+                total
+            });
+            for (name, sum, why) in [
+                ("Apps and Windows", private, "Private RAM across all app rows, including Windows."),
+                ("Compressed memory", data.apps.compressed, "Physical RAM used by the Windows compression store."),
+            ] {
+                let rect = Rect::from_min_size(pos2(origin.x, y), vec2(width, theme::SUB_ROW));
+                let mid = rect.center().y;
+                let amount = format::sum_text(Some(sum));
+                let r = ui.interact(rect, Id::unique(name), Sense::hover());
+                r.widget_info(|| WidgetInfo::labeled(Role::Label, true, format!("{name}, {amount}")));
+                line(p, left + 20., mid, width - 158., name, theme::body(), pal.secondary);
+                line_right(p, right, mid, &amount, theme::body(), pal.secondary);
+                r.on_hover_text(why);
+                y += theme::SUB_ROW;
+            }
+            let row = Rect::from_min_size(pos2(origin.x, y), vec2(width, theme::ROW));
+            let name = "Shared and system memory";
+            let amount = u64::try_from(data.apps.unowned).map_or_else(|_| "Unknown".into(), format::size_text);
+            let r = self.row(ui, row, Id::unique("system memory"), &format!("{name}, {amount}"), self.memory.open, false);
+            self.track_focus(ui, &r, &mut ids, &mut focused);
+            let mid = row.center().y;
+            line(p, left + 20., mid, width - 140., name, theme::body(), pal.text);
+            line_right(p, right, mid, &amount, theme::body(), pal.text);
+            if r.clicked() {
+                self.memory.open = !self.memory.open;
+            }
+            if r.has_focus() {
+                if ui.input(|i| i.key_pressed(Key::ArrowLeft)) { self.memory.open = false; }
+                if ui.input(|i| i.key_pressed(Key::ArrowRight)) { self.memory.open = true; }
+            }
+            let reveal = std::mem::take(&mut self.memory.reveal);
+            let start = y;
+            y += theme::ROW;
+            if self.memory.open {
+                y = self.memory.draw(ui, &data, &pal, &mut self.actions, row, self.env.clock);
+                if reveal || r.clicked() {
+                    ui.scroll_to_rect(Rect::from_min_max(pos2(origin.x, start), pos2(right, y)), Some(egui::Align::Min));
+                }
+            } else {
+                self.memory.clear();
             }
         } else if large.is_empty() && windows.is_none() {
             let text = format!("Nothing running matches “{}”", self.search.trim());
@@ -364,7 +400,7 @@ impl App {
         }
 
         let mut spoken = format!(
-            "{}, {} of memory, {} of GPU memory", a.name, format::sum_text(Some(a.ram)), format::sum_text(gpu)
+            "{}, {} of private RAM, {} of GPU memory", a.name, format::sum_text(Some(a.ram)), format::sum_text(gpu)
         );
         if let Some(report) = self.diagnostics.reports.get(&a.id) {
             spoken.push_str(", ");
@@ -427,6 +463,11 @@ impl App {
             self.values(ui, right, mid, Some(a.ram), gpu, true);
         }
         if r.hovered() {
+            let edge = self.column_edge(Column::Ram, right);
+            if ui.rect_contains_pointer(Rect::from_min_max(pos2(edge - theme::COLUMN, row.top()), pos2(edge, row.bottom()))) {
+                r.clone().on_hover_text(format!("{} private RAM\n{} across working sets\nShared pages can appear in multiple processes.",
+                    format::sum_text(Some(a.ram)),format::sum_text(Some(a.resident))));
+            }
             *pointed = Some(a.id.clone());
         }
         if r.clicked() {
@@ -509,7 +550,7 @@ impl App {
         let row = |name: &str, ram: Sum, gpu: Option<Sum>| {
             format!("{name}\t{}\t{}\n", format::sum_text(Some(ram)), format::sum_text(gpu))
         };
-        let mut out = String::from("\tMemory\tGPU memory\n") + &row(&a.name, a.ram, self.gpu_sum(&a.gpu));
+        let mut out = String::from("\tPrivate RAM\tGPU memory\n") + &row(&a.name, a.ram, self.gpu_sum(&a.gpu));
         for p in &a.parts {
             out += &row(&format!("  {} ({})", p.label, p.members.len()), p.ram, self.gpu_sum(&p.gpu));
         }
@@ -531,8 +572,11 @@ impl App {
         }
         if let Some(shared) = a.shareable() {
             let label = if a.processes > 1 { "Summed working sets" } else { "Working set" };
-            out.push(Line::Note(format!("{label} {} - {} private - {} shareable",
-                format::size_text(a.resident.bytes), format::size_text(a.ram.bytes), format::size_text(shared)), false));
+            out.push(Line::Note(format!("{label} {} - {} shareable",
+                format::size_text(a.resident.bytes), format::size_text(shared)), false));
+            if a.processes > 1 {
+                out.push(Line::Note("Shared pages can appear in several processes.".into(), false));
+            }
         }
         if self.gpu_sum(&a.gpu).is_some_and(|s| s.unknown > 0) {
             out.push(Line::Note("Part of its GPU memory is unknown: Windows gave an impossible value".into(), false));
@@ -697,7 +741,7 @@ impl App {
         let gap = 20.0;
         let width = if uses_gpu { (rect.width() - gap) / 2.0 } else { rect.width() };
         type Kind = (&'static str, fn(&Point) -> u64);
-        let kinds: [Kind; 2] = [("Memory", |p| p.ram), ("GPU memory", |p| p.gpu)];
+        let kinds: [Kind; 2] = [("Private RAM", |p| p.ram), ("GPU memory", |p| p.gpu)];
         for (i, (name, get)) in kinds.into_iter().take(if uses_gpu { 2 } else { 1 }).enumerate() {
             let area = Rect::from_min_size(pos2(rect.left() + i as f32 * (width + gap), rect.top()), vec2(width, rect.height()));
             let title = area.top() + 8.0;

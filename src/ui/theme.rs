@@ -121,8 +121,6 @@ pub mod glyph {
     pub const GROWING: &str = "\u{E74A}";
     pub const WARNING: &str = "\u{E7BA}";
     pub const APP: &str = "\u{E737}";
-    pub const SHARED: &str = "\u{E950}";
-    pub const COMPRESSED: &str = "\u{E73F}";
     pub const MORE_APPS: &str = "\u{E712}";
 }
 

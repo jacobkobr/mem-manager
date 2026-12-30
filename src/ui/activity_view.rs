@@ -63,7 +63,7 @@ impl App {
             let title = y + 10.0;
             line(ui.painter(), left, title, 200.0, name, theme::small(), pal.secondary);
             if let Some(l) = level {
-                let text = format!("{} free of {}", format::size_text(l.free()), format::size_text(l.total));
+                let text = format!("{} available of {}", format::size_text(l.free()), format::size_text(l.total));
                 line_right(ui.painter(), right, title, &text, theme::small(), pal.secondary);
             }
             let chart = Rect::from_min_max(pos2(left, y + 24.0), pos2(right, y + 24.0 + CHART));
@@ -106,7 +106,7 @@ impl App {
         y += 18.0;
         let reports: Vec<Incident> = self.activity.incidents.iter().rev().cloned().collect();
         if reports.is_empty() {
-            let text = format!("None yet. One is kept when less than {}% is free.", self.settings.low);
+            let text = format!("None yet. Recorded when availability falls below {}%.", self.settings.low);
             line(ui.painter(), left, y + 10.0, right - left, &text, theme::body(), pal.secondary);
             y += 30.0;
         }

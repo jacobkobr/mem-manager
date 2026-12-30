@@ -44,6 +44,7 @@ pub struct Env {
 #[derive(Debug, PartialEq)]
 pub enum Action {
     EndTask { keys: Vec<crate::model::snapshot::ProcessKey>, force: bool },
+    InspectMappings(crate::model::snapshot::ProcessKey),
     ShowFile(String),
     SaveSettings,
     ClearActivity,
@@ -83,6 +84,7 @@ pub struct App {
     /// The GPU the user picked. Otherwise the one with the most memory.
     pub gpu: Option<AdapterId>,
 
+    pub(super) memory: super::memory::Panel,
     pub(super) search: String,
     /// The column the user picked. Otherwise the resource that is tighter.
     pub(super) sort: Option<Column>,
@@ -134,6 +136,7 @@ impl App {
             actions: Vec::new(),
             pal: theme::LIGHT,
             gpu: None,
+            memory: Default::default(),
             search: String::new(),
             sort: None,
             auto_sort: Column::Ram,
@@ -380,7 +383,7 @@ impl App {
     fn meter(&mut self, ui: &Ui, rect: Rect, resource: Resource, pointed: &mut Option<String>) {
         let pal = self.pal;
         let is_ram = resource == Resource::Ram;
-        let name = if is_ram { "Memory" } else { "GPU memory" };
+        let name = if is_ram { "RAM" } else { "GPU memory" };
         let text_y = rect.top() + 14.0;
         let bar = Rect::from_min_max(pos2(rect.left(), rect.top() + 33.0), pos2(rect.right(), rect.top() + 63.0));
         let p = ui.painter();
@@ -401,8 +404,10 @@ impl App {
         let total = if is_ram { data.ram.total } else { adapter.map_or(0, |a| a.dedicated_capacity) };
         let several = !is_ram && data.adapters.len() > 1;
         let caption_right = rect.right() - if several { 14.0 } else { 0.0 };
-        let caption =
-            line_right(p, caption_right, text_y, &format!("{name}, {}", format::size_text(total)), theme::small(), pal.secondary);
+        let caption_text = if is_ram {
+            format!("{} / {} used", format::size_text(data.ram.used()), format::size_text(total))
+        } else { format!("{name}, {}", format::size_text(total)) };
+        let caption = line_right(p, caption_right, text_y, &caption_text, theme::small(), pal.secondary);
         let mut pick = None;
         if several {
             symbol(p, pos2(rect.right() - 4.0, text_y + 1.0), glyph::CHEVRON_DOWN, 8.0, pal.tertiary);
@@ -434,10 +439,25 @@ impl App {
         let (number, unit) = format::size(level.free());
         let colour = if low { pal.low } else { pal.text };
         let n = line(p, rect.left(), text_y, 120.0, &number, theme::figures(), colour);
-        let rest = line(p, n.right() + 5.0, text_y + 2.5, 80.0, &format!("{unit} free"), theme::body(), pal.secondary);
-        if low {
-            symbol(p, pos2(rest.right() + 17.0, text_y + 2.5), glyph::WARNING, 12.0, pal.low);
-            line(p, rest.right() + 27.0, text_y + 2.5, 90.0, "Running low", theme::body(), pal.low);
+        let label = if is_ram { "RAM available" } else { "VRAM free" };
+        let rest = line(p, n.right() + 5.0, text_y + 2.5, caption.left() - n.right() - 10.0,
+                        &format!("{unit} {label}"), theme::body(), pal.secondary);
+        if low && caption.left() - rest.right() > 30.0 {
+            symbol(p, pos2(rest.right() + 15.0, text_y + 2.5), glyph::WARNING, 12.0, pal.low);
+        }
+        if is_ram {
+            let mut tip = format!("{} RAM in use", format::size_text(data.ram.used()));
+            if let Some(standby) = data.ram.standby {
+                tip += &format!("\n{} standby + {} free = {} available",
+                    format::size_text(standby), format::size_text(data.ram.available.saturating_sub(standby)),
+                    format::size_text(data.ram.available));
+            }
+            tip += "\nShow shared and system memory";
+            let hit = Rect::from_min_max(rect.min, pos2(rect.right(), bar.top() - 2.0));
+            let r = ui.interact(hit, Id::unique("ram details"), Sense::click());
+            r.widget_info(|| WidgetInfo::labeled(Role::Button, true, &tip));
+            if r.clicked() { self.memory.reveal = true; }
+            r.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(tip);
         }
         let described = ui.interact(bar, Id::unique(name), Sense::hover());
         described.widget_info(|| {
@@ -445,7 +465,7 @@ impl App {
             WidgetInfo::labeled(
                 Role::ProgressIndicator,
                 true,
-                format!("{name}: {} free of {}{low}", format::size_text(level.free()), format::size_text(level.total)),
+                format!("{name}: {} available of {}{low}", format::size_text(level.free()), format::size_text(level.total)),
             )
         });
         self.bar(ui, bar, resource, level, low, pointed);
@@ -456,7 +476,7 @@ impl App {
         }
     }
 
-    fn bar(&self, ui: &Ui, rect: Rect, resource: Resource, level: Level, low: bool, pointed: &mut Option<String>) {
+    fn bar(&mut self, ui: &Ui, rect: Rect, resource: Resource, level: Level, low: bool, pointed: &mut Option<String>) {
         let pal = self.pal;
         let Some(data) = &self.data else { return };
         let bytes = |a: &AppUse| self.bytes(a, resource);
@@ -482,7 +502,6 @@ impl App {
         // Windows and shared memory lie underneath and show wherever no app is.
         let below = Rect::from_min_max(inner.min, pos2(used, inner.bottom()));
         p.rect_filled(below, 3, pal.segment_system);
-        let below_hit = ui.interact(below, Id::unique(("system", resource as u8)), Sense::hover());
 
         let mut x = inner.left();
         for a in apps {
@@ -507,11 +526,23 @@ impl App {
                 ui.data_mut(|d| d.insert_temp(Id::unique("reveal"), a.id.clone()));
             }
             focus_ring(ui, &pal, &r, part);
-            r.on_hover_text(format!("{}, {}", a.name, format::size_text(bytes(a))));
+            let unit = if resource == Resource::Ram { "private RAM" } else { "dedicated GPU memory" };
+            r.on_hover_text(format!("{} - {} {unit}", a.name, format::size_text(bytes(a))));
         }
-        if below_hit.hovered() && pointed.is_none() {
-            let rest = level.used.saturating_sub((sum as f64 * fit) as u64) + data.apps.apps.iter().filter(|a| a.is_windows).map(bytes).sum::<u64>();
-            below_hit.on_hover_text(format!("Windows, shared memory and small apps, about {}", format::size_text(rest)));
+        if used > x {
+            let remainder = Rect::from_min_max(pos2(x, inner.top()), below.max);
+            let ram = resource == Resource::Ram;
+            let sense = if ram { Sense::click() } else { Sense::hover() };
+            let r = ui.interact(remainder, Id::unique(("system", resource as u8)), sense);
+            if ram {
+                r.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Show shared and system memory"));
+                if r.clicked() { self.memory.reveal = true; }
+                let shared = u64::try_from(data.apps.unowned).map_or_else(|_| "Unavailable".into(), format::size_text);
+                r.on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .on_hover_text(format!("Shared and system memory  {shared}\nThis segment also covers Windows apps, compression and small apps.\nClick for RAM details"));
+            } else {
+                r.on_hover_text("Other GPU allocations and small apps");
+            }
         }
     }
 
@@ -532,6 +563,10 @@ impl App {
         let Some(d) = &self.data else { return out + "No readings yet\n" };
         out += &format!("Reading took {:.1} ms\n", d.took);
         out += &format!("Memory {} of {} available\n", format::size_text(d.ram.available), format::size_text(d.ram.total));
+        out += &format!("RAM in use {}\n", format::size_text(d.ram.used()));
+        for (label, bytes) in d.apps.breakdown(&d.ram) {
+            out += &format!("{label} {}\n", format::size_text(bytes));
+        }
         out += &format!("Commit {} of {}\n", format::size_text(d.ram.commit_used), format::size_text(d.ram.commit_limit));
         for a in &d.adapters {
             let used = match a.dedicated_used {

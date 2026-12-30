@@ -119,6 +119,7 @@ impl Apps {
                 rows.push((name, n));
             }
         }
+        // Always last, including when some counters are missing.
         rows.push(("Mapped files, shared pages and other RAM", rest));
         rows
     }

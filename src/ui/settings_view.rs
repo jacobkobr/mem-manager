@@ -52,7 +52,7 @@ impl App {
         type Number<'a> = (&'a str, &'a str, &'a [u32; 3], &'a mut u32, [&'a str; 3]);
         let numbers: [Number; 3] = [
             ("Refresh", "every", &EVERY, &mut set.every, ["1 s", "2 s", "5 s"]),
-            ("Warn when free memory is below", "low", &LOW, &mut set.low, ["5%", "10%", "15%"]),
+            ("Warn below", "low", &LOW, &mut set.low, ["5%", "10%", "15%"]),
             ("Keep activity for", "keep", &KEEP_DAYS, &mut set.keep_days, ["1 day", "7 days", "30 days"]),
         ];
         for (text, id, values, value, names) in numbers {
