@@ -36,6 +36,7 @@ pub struct Member {
     pub cpu_ticks: Option<u64>,
     pub parent_pid: u32,
     pub commit: Reading,
+    pub working_set: Reading,
     pub identity: Arc<Identity>,
     pub key: ProcessKey,
     /// File name, the services it runs, or its browser extensions.
@@ -68,13 +69,18 @@ pub struct App {
     /// Start time of its oldest process, as a Windows FILETIME.
     pub started: u64,
     pub ram: Sum,
-    /// See `Process::possibly_more`. Never part of `ram`.
-    pub possibly_more: u64,
+    /// Sum of working sets. A shared page may appear in more than one process.
+    pub resident: Sum,
     pub gpu: GpuSums,
     pub parts: Vec<Part>,
 }
 
 impl App {
+    pub fn shareable(&self) -> Option<u64> {
+        if self.resident.unknown != 0 || self.ram.unknown != 0 { return None; }
+        self.resident.bytes.checked_sub(self.ram.bytes)
+    }
+
     pub fn is_chrome(&self) -> bool {
         self.lead.path.as_ref().is_some_and(|p| p.to_lowercase().ends_with(r"\google\chrome\application\chrome.exe"))
     }
@@ -89,11 +95,34 @@ pub struct Apps {
     pub apps: Vec<App>,
     /// Memory that Windows holds in compressed form for all apps.
     pub compressed: Sum,
-    /// RAM in use that no process owns alone: shared memory, kernel and drivers.
+    /// RAM outside known private working sets, including unreadable processes.
     /// Worked out as the remainder. Negative if readings moved between calls.
     pub unowned: i64,
     /// GPU memory of processes that are not in the process list.
     pub gpu_unmatched: GpuSums,
+}
+
+impl Apps {
+    /// Only disjoint resident counters may be subtracted. File cache, GPU
+    /// shared usage and per-process working sets can all overlap.
+    pub fn breakdown(&self, ram: &super::snapshot::Ram) -> Vec<(&'static str, u64)> {
+        let Ok(mut rest) = u64::try_from(self.unowned) else { return vec![] };
+        let mut rows = Vec::new();
+        for (name, bytes) in [
+            ("Nonpaged pool", Some(ram.kernel_nonpaged)),
+            ("Paged pool in RAM", ram.paged_resident),
+            ("Modified pages", ram.modified),
+        ] {
+            if let Some(n) = bytes {
+                let Some(left) = rest.checked_sub(n) else { return vec![] };
+                rest = left;
+                rows.push((name, n));
+            }
+        }
+        // Always last, including when some counters are missing.
+        rows.push(("Mapped files, shared pages and other RAM", rest));
+        rows
+    }
 }
 
 pub const WINDOWS: &str = "windows";
@@ -343,7 +372,7 @@ fn build(id: String, list: &[usize], tree: &Tree, gpu_of: &HashMap<u32, GpuSums>
         processes: list.len(),
         started: list.iter().map(|&i| tree.all[i].key.started).filter(|&s| s != 0).min().unwrap_or(0),
         ram: Sum::default(),
-        possibly_more: 0,
+        resident: Sum::default(),
         gpu: GpuSums::new(),
         parts: Vec::new(),
     };
@@ -377,11 +406,12 @@ fn build(id: String, list: &[usize], tree: &Tree, gpu_of: &HashMap<u32, GpuSums>
                 total.unknown += sum.unknown;
             }
         }
-        app.possibly_more += p.possibly_more();
+        app.resident.add(p.working_set);
         part.members.push(Member {
             cpu_ticks: p.cpu_ticks,
             parent_pid: p.parent_pid,
             commit: p.commit,
+            working_set: p.working_set,
             identity: p.id.clone(),
             key: p.key,
             name: member_name(p),

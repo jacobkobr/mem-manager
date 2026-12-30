@@ -37,6 +37,7 @@ const HIDDEN: Duration = Duration::from_secs(5);
 const SAVE_EVERY: Duration = Duration::from_secs(300);
 
 enum Message {
+    Mappings(crate::model::snapshot::ProcessKey, crate::sampler::mappings::Report),
     Reading(Box<Data>),
     Startup(super::startup::Catalog),
     Failed(String),
@@ -53,6 +54,7 @@ impl From<accesskit_winit::Event> for Message {
 
 /// What the reading thread should do from now on.
 enum Ask {
+    Mappings(crate::model::snapshot::ProcessKey),
     Refresh,
     Startup,
     Ports(bool),
@@ -264,6 +266,7 @@ impl Live {
 
     fn message(&mut self, message: Message) {
         match message {
+            Message::Mappings(key, report) => self.app.memory.complete(key, report, now()),
             Message::Startup(mut catalog) => {
                 if let Some(data) = &self.app.data {
                     catalog.index(&data.apps);
@@ -328,6 +331,8 @@ impl Live {
 
     fn hide(&mut self) {
         self.app.task = None;
+        self.app.memory.open = false;
+        self.app.memory.clear();
         self.save();
         self.set_visible(false);
         self.hidden = true;
@@ -409,6 +414,11 @@ impl Live {
                 }));
                 let _ = self.ask.send(Ask::Refresh);
                 self.paint_soon(Duration::ZERO);
+            }
+            Action::InspectMappings(key) => {
+                if self.ask.send(Ask::Mappings(key)).is_err() {
+                    self.app.memory.complete(key, Err("Sampler unavailable"), now());
+                }
             }
             Action::ShowFile(path) => {
                 // Explorer reads its own command line and needs the quotes placed so.
@@ -511,6 +521,11 @@ fn read(asked: &Receiver<Ask>, window: &EventLoopProxy<Message>) {
     let mut due = Instant::now();
     loop {
         match asked.recv_timeout(due.saturating_duration_since(Instant::now())) {
+            Ok(Ask::Mappings(key)) => {
+                let report = crate::sampler::mappings::inspect(key);
+                if window.send_event(Message::Mappings(key, report)).is_err() { return; }
+                continue;
+            }
             Ok(Ask::Startup) => {
                 if window.send_event(Message::Startup(super::startup::Catalog::read())).is_err() {
                     return;

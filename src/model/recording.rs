@@ -12,6 +12,11 @@ pub fn write(snap: &Snapshot) -> String {
         "ram\t{}\t{}\t{}\t{}\t{}\n",
         r.total, r.available, r.commit_used, r.commit_limit, r.kernel_nonpaged
     );
+    let resident = [r.paged_resident, r.modified, r.standby];
+    if resident.iter().any(Option::is_some) {
+        let [paged, modified, standby] = resident.map(|n| n.map_or("?".into(), |v| v.to_string()));
+        out += &format!("resident\t{paged}\t{modified}\t{standby}\n");
+    }
     for a in &snap.adapters {
         out += &format!(
             "gpu\t{}\t{}\t{}\t{}\t{}\n",
@@ -83,7 +88,18 @@ pub fn read(text: &str) -> Option<Snapshot> {
                     commit_used: int(3)?,
                     commit_limit: int(4)?,
                     kernel_nonpaged: int(5)?,
+                    paged_resident: None, modified: None, standby: None,
                 });
+            }
+            "resident" => {
+                let r = ram.as_mut()?;
+                let optional = |i| match reading(i)? {
+                    Reading::Bytes(n) => Some(Some(n)),
+                    Reading::Unknown => Some(None),
+                };
+                r.paged_resident = optional(1)?;
+                r.modified = optional(2)?;
+                r.standby = optional(3)?;
             }
             "gpu" => adapters.push(Adapter {
                 id: AdapterId(int(1)?),

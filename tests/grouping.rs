@@ -152,3 +152,30 @@ fn nothing_is_lost_or_counted_twice() {
         }
     }
 }
+
+#[test]
+fn memory_reconciles_without_adding_mappings_or_standby() {
+    let mut snap = desktop();
+    snap.ram.modified = Some(64 << 20);
+    snap.ram.standby = Some(512 << 20);
+    let saved = recording::read(&recording::write(&snap)).unwrap();
+    assert_eq!(saved.ram.standby, snap.ram.standby);
+    assert_eq!(saved.ram.paged_resident, None);
+    let before = group(&snap);
+    for p in &mut snap.processes {
+        if let Reading::Bytes(n) = p.private_ws {
+            p.working_set = Reading::Bytes(n + (5 << 30));
+            p.commit = Reading::Unknown;
+        }
+    }
+    let apps = group(&snap);
+    assert_eq!(before.unowned, apps.unowned);
+    assert!(app(&apps, "Steam").shareable().unwrap() >= 5 << 30);
+    let rows = apps.breakdown(&snap.ram);
+    assert_eq!(rows.len(), 3);
+    assert_eq!(rows.iter().map(|x| x.1).sum::<u64>(), apps.unowned as u64);
+    snap.ram.paged_resident = Some(u64::MAX);
+    assert!(apps.breakdown(&snap.ram).is_empty());
+    snap.ram.available = snap.ram.total;
+    assert!(group(&snap).breakdown(&snap.ram).is_empty());
+}

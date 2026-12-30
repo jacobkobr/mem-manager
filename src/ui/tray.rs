@@ -104,7 +104,7 @@ impl Tray {
             }
             TrayMode::Free => ram.and_then(|r| {
                 let gb = r.free() as f64 / GB;
-                title += &format!(" · {} free", size_text(r.free()));
+                title += &format!(" · {} available", size_text(r.free()));
                 let text = if gb < 9.95 {
                     format!("{gb:.1}")
                 } else {

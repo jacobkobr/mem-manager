@@ -230,6 +230,19 @@ fn main() {
     /// Name, size, scale, dark, and what to do before the picture.
     type Shot = (&'static str, Vec2, f32, bool, Box<dyn Fn(&mut Stage) + Sync>);
     let shots: Vec<Shot> = vec![
+        ("memory-details", normal, 1.0, true, Box::new(|s| {
+            let mut d = (**s.app.data.as_ref().unwrap()).clone();
+            d.ram.modified = Some(90 * MB);
+            d.ram.paged_resident = Some(754 * MB);
+            s.app.receive(d);
+            s.settle();
+            s.click(50., 61.);
+            s.point(7., 210.);
+        })),
+        ("memory-small", vec2(360., 520.), 1.0, false, Box::new(|s| {
+            s.click(50., 61.);
+            s.point(7., 210.);
+        })),
         ("now-light", normal, 1.0, false, Box::new(|_| {})),
         ("ports", normal, 1.0, false, Box::new(|s| {
             use mem_manager::model::group::Sum;

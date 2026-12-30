@@ -5,6 +5,7 @@ mod activity_view;
 mod app;
 pub mod host;
 mod list;
+mod memory;
 mod mark;
 mod native;
 pub mod raster;

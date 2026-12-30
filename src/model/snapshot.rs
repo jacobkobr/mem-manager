@@ -57,20 +57,6 @@ pub struct Process {
     pub commit: Reading,
 }
 
-impl Process {
-    /// RAM that is probably this process's own although Windows files it under
-    /// "shared". Games do this with gigabytes. It is an upper limit and not a
-    /// measurement: it is in RAM, and the process has enough commit to own it.
-    pub fn possibly_more(&self) -> u64 {
-        match (self.private_ws, self.working_set, self.commit) {
-            (Reading::Bytes(private), Reading::Bytes(ws), Reading::Bytes(commit)) => {
-                ws.min(commit).saturating_sub(private)
-            }
-            _ => 0,
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug)]
 pub struct GpuUse {
     pub pid: u32,
@@ -92,12 +78,16 @@ pub struct Adapter {
 #[derive(Clone, Copy, Debug)]
 pub struct Ram {
     pub total: u64,
-    /// Free now or on demand. Includes the file cache.
+    /// Free, zeroed and reclaimable standby pages. Excludes active file mappings.
     pub available: u64,
     pub commit_used: u64,
     pub commit_limit: u64,
     /// Kernel memory that always stays in RAM.
     pub kernel_nonpaged: u64,
+    pub paged_resident: Option<u64>,
+    pub modified: Option<u64>,
+    pub standby: Option<u64>,
+
 }
 
 impl Ram {
